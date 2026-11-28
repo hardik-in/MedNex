@@ -1,20 +1,19 @@
 services:
 
   db:
-    image: mysql:8.0
+    image: postgres:18
     container_name: mednex_db
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-      MYSQL_DATABASE: ${DB_NAME}
-      MYSQL_USER: ${DB_USER}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "3307:3306"
+      - "5433:5432"
     volumes:
-      - mednex_db_data:/var/lib/mysql
+      - mednex_pg_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,7 +30,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_URLS: http://+:5129
-      ConnectionStrings__DefaultConnection: "Server=db;Port=3306;Database=${DB_NAME};User=root;Password=${DB_ROOT_PASSWORD};"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${DB_NAME};Username=${DB_USER};Password=${DB_PASSWORD}"
       JwtSettings__SecretKey: ${JWT_SECRET}
       JwtSettings__Issuer: MedNex
       JwtSettings__Audience: MedNexUsers
@@ -53,4 +52,4 @@ services:
       - api
 
 volumes:
-  mednex_db_data:
+  mednex_pg_data:
