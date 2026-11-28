@@ -3,9 +3,13 @@ import { RouterModule } from '@angular/router';
 import { AdminService } from '../admin.service';
 
 interface DashboardStats {
-  totalDoctors:      number;
-  totalPatients:     number;
-  totalAppointments: number;
+  totalDoctors: number;
+  totalPatients: number;
+  totalAppointmentsToday: number;
+  pendingAppointments: number;
+  completedAppointmentsThisMonth: number;
+  newPatientsThisMonth: number;
+  cancelledAppointmentsThisMonth: number;
 }
 
 @Component({
@@ -18,21 +22,28 @@ interface DashboardStats {
 export class AdminDashboardComponent implements OnInit {
   private service = inject(AdminService);
 
-  stats: DashboardStats = { totalDoctors: 0, totalPatients: 0, totalAppointments: 0 };
+  stats: DashboardStats = {
+    totalDoctors: 0,
+    totalPatients: 0,
+    totalAppointmentsToday: 0,
+    pendingAppointments: 0,
+    completedAppointmentsThisMonth: 0,
+    newPatientsThisMonth: 0,
+    cancelledAppointmentsThisMonth: 0,
+  };
   loading = true;
-  error   = '';
+  error = '';
 
   ngOnInit(): void {
-    // Single endpoint built for this — avoids three parallel calls just for counts
     this.service.getDashboardStats().subscribe({
       next: (res) => {
-        this.stats   = res as DashboardStats;
+        this.stats = res as DashboardStats;
         this.loading = false;
       },
       error: () => {
-        this.error   = 'Failed to load dashboard stats.';
+        this.error = 'Failed to load dashboard stats.';
         this.loading = false;
       },
     });
   }
-}   
+}

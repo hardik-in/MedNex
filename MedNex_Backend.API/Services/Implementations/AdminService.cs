@@ -59,6 +59,7 @@ namespace MedNex_Backend.API.Services.Implementations
             {
                 PublicId = admin.PublicId,
                 ReferenceId = admin.ReferenceId,
+                InternalId = admin.Id,          
                 UserId = admin.UserId,
                 FirstName = admin.User.FirstName,
                 LastName = admin.User.LastName,

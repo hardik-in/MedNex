@@ -13,11 +13,18 @@ namespace MedNex_Backend.API.DTOs.Appointment
         [JsonIgnore]
         public int InternalId { get; set; }
 
+        // Needed by the frontend to link out to /admin/patients/:publicId
+        // and /admin/doctors/:publicId from the appointments list.
+        public Guid PatientPublicId { get; set; }
+        public Guid DoctorPublicId { get; set; }
+
         // ── List data ─────────────────────────────────────────────────────
         public string PatientName { get; set; }
         public string DoctorName { get; set; }
+        public string? DoctorSpecialization { get; set; }
         public DateTime AppointmentDate { get; set; }
         public TimeSpan StartTime { get; set; }
+        public TimeSpan EndTime { get; set; }
         public AppointmentStatus Status { get; set; }
         public string? Reason { get; set; }
     }

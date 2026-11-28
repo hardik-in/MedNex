@@ -30,7 +30,6 @@ namespace MedNex_Backend.API.Controllers
         }
 
         // POST api/timeslots
-        // FIX: Added try/catch — was completely unhandled, any error crashed with no response.
         [HttpPost]
         public async Task<IActionResult> CreateTimeSlot([FromBody] CreateTimeSlotDto dto)
         {
@@ -41,16 +40,18 @@ namespace MedNex_Backend.API.Controllers
 
                 if (role == "Doctor")
                 {
-                    // Doctors can only create slots for themselves
+                    // Doctors can only create slots for themselves — ignore whatever
+                    // DoctorPublicId was sent and force it to their own.
                     var doctor = await _doctorService.GetDoctorByUserIdAsync(userId);
                     dto.DoctorId = doctor.InternalId;
                 }
                 else if (role == "Admin")
                 {
-                    // Admins can only create slots for doctors they manage
-                    var admin = await _adminService.GetAdminByUserIdAsync(userId);
-                    var doctor = await _doctorService.GetDoctorByIdAsync(dto.DoctorId);
+                    // Resolve the publicId sent by the frontend to the internal int.
+                    var doctor = await _doctorService.GetDoctorByPublicIdAsync(dto.DoctorPublicId);
+                    dto.DoctorId = doctor.InternalId;
 
+                    var admin = await _adminService.GetAdminByUserIdAsync(userId);
                     if (doctor.AssignedAdminInternalId != admin.InternalId)
                         return Forbid();
                 }

@@ -82,50 +82,64 @@ namespace MedNex_Backend.API.Services.Implementations
             if (emailExists)
                 throw new InvalidOperationException("Email already registered.");
 
-            var year = DateTime.UtcNow.Year;
-
-            var userCount = await _userRepository.GetYearlyCountAsync(year);
-
-            var user = new User
+            // Both repositories share the same ApplicationDbContext instance (scoped DI),
+            // so beginning a transaction on either one covers both.
+            using var transaction = await _userRepository.BeginTransactionAsync();
+            try
             {
-                FirstName = createDoctorDto.FirstName,
-                LastName = createDoctorDto.LastName,
-                Email = createDoctorDto.Email,
-                PhoneNumber = createDoctorDto.PhoneNumber,
-                PasswordHash = _passwordHasher.Hash(createDoctorDto.Password),
-                Role = UserRole.Doctor,
-                Gender = createDoctorDto.Gender,
-                DateOfBirth = createDoctorDto.DateOfBirth,
-                Address = createDoctorDto.Address,
-                IsActive = true,
-                ReferenceId = ReferenceIdGenerator.Generate("USR", year, userCount + 1)
-            };
+                var year = DateTime.UtcNow.Year;
+                var userCount = await _userRepository.GetYearlyCountAsync(year);
 
-            var createdUser = await _userRepository.AddAsync(user);
+                var user = new User
+                {
+                    FirstName = createDoctorDto.FirstName,
+                    LastName = createDoctorDto.LastName,
+                    Email = createDoctorDto.Email,
+                    PhoneNumber = createDoctorDto.PhoneNumber,
+                    PasswordHash = _passwordHasher.Hash(createDoctorDto.Password),
+                    Role = UserRole.Doctor,
+                    Gender = createDoctorDto.Gender,
+                    DateOfBirth = createDoctorDto.DateOfBirth,
+                    Address = createDoctorDto.Address,
+                    IsActive = true,
+                    ReferenceId = ReferenceIdGenerator.Generate("USR", year, userCount + 1)
+                };
 
-            var doctorCount = await _doctorRepository.GetYearlyCountAsync(year);
+                var createdUser = await _userRepository.AddAsync(user);
 
-            var doctor = new Doctor
+                var doctorCount = await _doctorRepository.GetYearlyCountAsync(year);
+
+                var doctor = new Doctor
+                {
+                    UserId = createdUser.Id,
+                    AssignedAdminId = adminId,
+                    Specialization = createDoctorDto.Specialization,
+                    LicenseNumber = string.IsNullOrWhiteSpace(createDoctorDto.LicenseNumber)
+                                          ? $"LIC-{createdUser.Id}"
+                                          : createDoctorDto.LicenseNumber,
+                    Qualifications = string.IsNullOrWhiteSpace(createDoctorDto.Qualifications)
+                                          ? "MBBS"
+                                          : createDoctorDto.Qualifications,
+                    Bio = string.IsNullOrWhiteSpace(createDoctorDto.Bio)
+                                          ? "New doctor profile"
+                                          : createDoctorDto.Bio,
+                    ConsultationFee = createDoctorDto.ConsultationFee,
+                    CareerStartDate = createDoctorDto.CareerStartDate,  // ← was missing, root cause
+                    ReferenceId = ReferenceIdGenerator.Generate("DOC", year, doctorCount + 1)
+                };
+
+                var createdDoctor = await _doctorRepository.AddAsync(doctor);
+                var doctorWithUser = await _doctorRepository.GetDoctorWithUserAsync(createdDoctor.Id);
+                var dto = MapToDto(doctorWithUser);
+
+                await transaction.CommitAsync();
+                return dto;
+            }
+            catch
             {
-                UserId = createdUser.Id,
-                AssignedAdminId = adminId,
-                Specialization = createDoctorDto.Specialization,
-                LicenseNumber = string.IsNullOrWhiteSpace(createDoctorDto.LicenseNumber)
-                    ? $"LIC-{createdUser.Id}"
-                    : createDoctorDto.LicenseNumber,
-                Qualifications = string.IsNullOrWhiteSpace(createDoctorDto.Qualifications)
-                    ? "MBBS"
-                    : createDoctorDto.Qualifications,
-                Bio = string.IsNullOrWhiteSpace(createDoctorDto.Bio)
-                    ? "New doctor profile"
-                    : createDoctorDto.Bio,
-                ConsultationFee = createDoctorDto.ConsultationFee,
-                ReferenceId = ReferenceIdGenerator.Generate("DOC", year, doctorCount + 1)
-            };
-
-            var createdDoctor = await _doctorRepository.AddAsync(doctor);
-            var doctorWithUser = await _doctorRepository.GetDoctorWithUserAsync(createdDoctor.Id);
-            return MapToDto(doctorWithUser);
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
 
         public async Task<DoctorDto> UpdateDoctorAsync(Guid publicId, UpdateDoctorDto dto)
@@ -198,6 +212,8 @@ namespace MedNex_Backend.API.Services.Implementations
             {
                 PublicId = doctor.PublicId,
                 ReferenceId = doctor.ReferenceId,
+                InternalId = doctor.Id,                  // ← added
+                AssignedAdminInternalId = doctor.AssignedAdminId,      // ← added
                 UserId = doctor.UserId,
                 FirstName = doctor.User.FirstName,
                 LastName = doctor.User.LastName,
@@ -212,8 +228,8 @@ namespace MedNex_Backend.API.Services.Implementations
                 ConsultationFee = doctor.ConsultationFee,
                 AssignedAdminId = doctor.AssignedAdminId,
                 AssignedAdminName = doctor.AssignedAdmin != null
-                    ? $"{doctor.AssignedAdmin.User.FirstName} {doctor.AssignedAdmin.User.LastName}"
-                    : null,
+                                              ? $"{doctor.AssignedAdmin.User.FirstName} {doctor.AssignedAdmin.User.LastName}"
+                                              : null,
                 IsActive = doctor.User.IsActive,
                 CreatedAt = doctor.CreatedAt
             };

@@ -59,7 +59,7 @@ namespace MedNex_Backend.API.Repositories.Implementations
 
             if (!string.IsNullOrWhiteSpace(request.Search))
                 query = query.Where(e => e.ReferenceId != null &&
-                    e.ReferenceId.Contains(request.Search));
+                    e.ReferenceId.ToUpper().Contains(request.Search.ToUpper()));
 
             var totalCount = await query.CountAsync();
 

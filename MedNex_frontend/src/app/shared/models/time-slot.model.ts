@@ -28,7 +28,7 @@ export interface TimeSlot {
 
 // ── Requests ──────────────────────────────────────────────────────────────
 export interface CreateTimeSlotPayload {
-  doctorId: string;             // publicId (Guid)
+  doctorPublicId: string;             // publicId (Guid)
   date: string;
   startTime: string;
   endTime: string;

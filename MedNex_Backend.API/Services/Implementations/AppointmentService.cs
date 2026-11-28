@@ -258,10 +258,14 @@ namespace MedNex_Backend.API.Services.Implementations
             {
                 PublicId = a.PublicId,
                 ReferenceId = a.ReferenceId,
+                PatientPublicId = a.Patient.PublicId,      // ← added
+                DoctorPublicId = a.Doctor.PublicId,       // ← added
                 PatientName = $"{a.Patient.User.FirstName} {a.Patient.User.LastName}",
                 DoctorName = $"Dr. {a.Doctor.User.FirstName} {a.Doctor.User.LastName}",
+                DoctorSpecialization = a.Doctor.Specialization, // ← added, template already reads this
                 AppointmentDate = a.AppointmentDate,
                 StartTime = a.StartTime,
+                EndTime = a.EndTime,               // ← added, template already reads this
                 Status = a.Status,
                 Reason = a.Reason
             };

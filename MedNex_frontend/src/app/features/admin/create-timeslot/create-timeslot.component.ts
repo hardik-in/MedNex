@@ -60,9 +60,10 @@ export class CreateTimeslotComponent implements OnInit {
     this.creating = true;
     const v = this.form.value;
 
-    // doctorId is a publicId Guid string — never convert with Number()
+    // FIX: backend now expects doctorPublicId, not doctorId — matches
+    // CreateTimeSlotDto.DoctorPublicId on the API side.
     const payload: CreateTimeSlotPayload = {
-      doctorId:        v.doctorId!,
+      doctorPublicId:  v.doctorId!,
       date:            v.date!,
       startTime:       v.startTime! + ':00',
       endTime:         v.endTime!   + ':00',
