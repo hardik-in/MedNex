@@ -141,8 +141,9 @@ namespace MedNex_Backend.API.Services.Implementations
 
             if (registerRequest.Role == UserRole.Admin)
             {
-                if (string.IsNullOrWhiteSpace(registerRequest.AdminRegistrationCode) ||
-                    registerRequest.AdminRegistrationCode != "MEDNEX-ADMIN-2025")
+                var adminCode = Environment.GetEnvironmentVariable("ADMIN_REGISTRATION_CODE");
+                if (string.IsNullOrWhiteSpace(adminCode) ||
+                    registerRequest.AdminRegistrationCode != adminCode)
                     throw new UnauthorizedAccessException("Invalid admin registration code.");
             }
 

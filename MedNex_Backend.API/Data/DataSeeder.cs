@@ -24,7 +24,8 @@ namespace MedNex_Backend.API.Data
                 return;
 
             var year = DateTime.UtcNow.Year;
-            var password = _passwordHasher.Hash("Test@1234");
+            var password = _passwordHasher.Hash(
+                Environment.GetEnvironmentVariable("SEED_PASSWORD") ?? "Test@1234");
             var tomorrow = DateTime.Today.AddDays(1);
 
             // NOTE: PublicId is auto-assigned by DbContext.ApplyAuditRules on insert.
