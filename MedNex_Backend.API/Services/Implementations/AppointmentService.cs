@@ -98,6 +98,7 @@ namespace MedNex_Backend.API.Services.Implementations
             return slots.Select(s => new AvailableSlotDto
             {
                 TimeSlotId = s.Id,
+                PublicId = s.PublicId,
                 Date = s.Date,
                 StartTime = s.StartTime,
                 EndTime = s.EndTime,
@@ -108,6 +109,18 @@ namespace MedNex_Backend.API.Services.Implementations
 
         public async Task<AppointmentDto> CreateAppointmentAsync(CreateAppointmentDto dto)
         {
+            if (dto.DoctorPublicId != Guid.Empty)
+            {
+                var d = await _doctorRepository.GetByPublicIdAsync(dto.DoctorPublicId)
+                    ?? throw new KeyNotFoundException("Doctor not found.");
+                dto.DoctorId = d.Id;
+            }
+            if (dto.TimeSlotPublicId != Guid.Empty)
+            {
+                var s = await _timeSlotRepository.GetByPublicIdAsync(dto.TimeSlotPublicId)
+                    ?? throw new KeyNotFoundException("Time slot not found.");
+                dto.TimeSlotId = s.Id;
+            }
             var patient = await _patientRepository.GetByIdAsync(dto.PatientId);
             if (patient == null)
                 throw new KeyNotFoundException("Patient not found.");
@@ -231,6 +244,8 @@ namespace MedNex_Backend.API.Services.Implementations
         {
             return new AppointmentDto
             {
+                InternalId = a.Id,
+                PatientInternalId = a.PatientId,
                 PublicId = a.PublicId,
                 ReferenceId = a.ReferenceId,
                 PatientPublicId = a.Patient.PublicId,
@@ -256,6 +271,7 @@ namespace MedNex_Backend.API.Services.Implementations
         {
             return new AppointmentListDto
             {
+                InternalId = a.Id,
                 PublicId = a.PublicId,
                 ReferenceId = a.ReferenceId,
                 PatientPublicId = a.Patient.PublicId,      // ← added

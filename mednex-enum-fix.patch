@@ -1,0 +1,132 @@
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html
+index 29fa295..73630f1 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html
++++ b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html
+@@ -22,10 +22,10 @@
+       (ngModelChange)="applyFilters()"
+       aria-label="Filter by status"
+     >
+-      <option [ngValue]="0">All Statuses</option>
+-      <option [ngValue]="1">Available</option>
+-      <option [ngValue]="2">Booked</option>
+-      <option [ngValue]="3">Blocked</option>
++      <option value="">All Statuses</option>
++      <option value="Available">Available</option>
++      <option value="Booked">Booked</option>
++      <option value="Blocked">Blocked</option>
+     </select>
+ 
+     <button
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts
+index 1750921..abaf68c 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts
++++ b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts
+@@ -22,7 +22,7 @@ export class DoctorTimeslotsComponent implements OnInit {
+   error   = '';
+ 
+   // Timeslot status IS numeric — backend does not use JsonStringEnumConverter here
+-  statusFilter  = 0; // 0 = all
++  statusFilter  = ''; // empty string = all
+   dateFilter    = '';
+   showTodayOnly = true;
+   readonly today = new Date().toISOString().split('T')[0];
+@@ -62,7 +62,7 @@ export class DoctorTimeslotsComponent implements OnInit {
+       result = result.filter((s) => s.date?.startsWith(this.dateFilter));
+     }
+ 
+-    if (this.statusFilter !== 0) {
++    if (this.statusFilter) {
+       result = result.filter((s) => s.status === this.statusFilter);
+     }
+ 
+diff --git a/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.html b/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.html
+index 5e11106..6642081 100644
+--- a/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.html
++++ b/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.html
+@@ -19,11 +19,11 @@
+     <select class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()"
+       aria-label="Filter by status">
+       <option value="">All Statuses</option>
+-      <option value="1">Pending</option>
+-      <option value="2">Confirmed</option>
+-      <option value="3">Completed</option>
+-      <option value="4">Cancelled</option>
+-      <option value="5">No Show</option>
++      <option value="Pending">Pending</option>
++      <option value="Confirmed">Confirmed</option>
++      <option value="Completed">Completed</option>
++      <option value="Cancelled">Cancelled</option>
++      <option value="NoShow">No Show</option>
+     </select>
+ 
+     @if (search || statusFilter) {
+diff --git a/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.ts b/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.ts
+index 850f014..f1a9b78 100644
+--- a/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.ts
++++ b/MedNex_frontend/src/app/features/patient/my-appointments/my-appointments.component.ts
+@@ -60,7 +60,7 @@ export class MyAppointmentsComponent implements OnInit {
+ 
+   applyFilters(): void {
+     const q = this.search.trim().toLowerCase();
+-    const s = this.statusFilter ? Number(this.statusFilter) : null;
++    const s = this.statusFilter || null;
+     this.filtered = this.appointments.filter((a) => {
+       const matchSearch = !q || (a.doctorName ?? '').toLowerCase().includes(q);
+       const matchStatus = s === null || a.status === s;
+diff --git a/MedNex_frontend/src/app/shared/enums/appointment-status.enum.ts b/MedNex_frontend/src/app/shared/enums/appointment-status.enum.ts
+index 6321977..1e1bfdd 100644
+--- a/MedNex_frontend/src/app/shared/enums/appointment-status.enum.ts
++++ b/MedNex_frontend/src/app/shared/enums/appointment-status.enum.ts
+@@ -1,7 +1,7 @@
+ export enum AppointmentStatus {
+-  Pending = 1,
+-  Confirmed = 2,
+-  Completed = 3,
+-  Cancelled = 4,
+-  NoShow = 5,
++  Pending = 'Pending',
++  Confirmed = 'Confirmed',
++  Completed = 'Completed',
++  Cancelled = 'Cancelled',
++  NoShow = 'NoShow',
+ }
+diff --git a/MedNex_frontend/src/app/shared/models/appointment.model.ts b/MedNex_frontend/src/app/shared/models/appointment.model.ts
+index 87c181a..6f6bd9c 100644
+--- a/MedNex_frontend/src/app/shared/models/appointment.model.ts
++++ b/MedNex_frontend/src/app/shared/models/appointment.model.ts
+@@ -1,11 +1,11 @@
+ // ── Enum ──────────────────────────────────────────────────────────────────
+-// Numeric values match backend AppointmentStatus enum exactly
++// String values match what the API sends (it serializes enums as names)
+ export enum AppointmentStatus {
+-  Pending   = 1,
+-  Confirmed = 2,
+-  Completed = 3,
+-  Cancelled = 4,
+-  NoShow    = 5,
++  Pending   = 'Pending',
++  Confirmed = 'Confirmed',
++  Completed = 'Completed',
++  Cancelled = 'Cancelled',
++  NoShow    = 'NoShow',
+ }
+ 
+ // Human-readable labels for display in the UI
+diff --git a/MedNex_frontend/src/app/shared/models/time-slot.model.ts b/MedNex_frontend/src/app/shared/models/time-slot.model.ts
+index 0e1c079..662910b 100644
+--- a/MedNex_frontend/src/app/shared/models/time-slot.model.ts
++++ b/MedNex_frontend/src/app/shared/models/time-slot.model.ts
+@@ -1,9 +1,9 @@
+ // ── Enum ──────────────────────────────────────────────────────────────────
+-// Numeric values match backend SlotStatus enum exactly
++// String values match what the API sends (it serializes enums as names)
+ export enum SlotStatus {
+-  Available = 1,
+-  Booked    = 2,
+-  Blocked   = 3,
++  Available = 'Available',
++  Booked    = 'Booked',
++  Blocked   = 'Blocked',
+ }
+ 
+ export const SLOT_STATUS_LABEL: Record<SlotStatus, string> = {

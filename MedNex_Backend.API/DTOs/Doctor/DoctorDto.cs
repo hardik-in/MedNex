@@ -31,6 +31,7 @@ namespace MedNex_Backend.API.DTOs.Doctor
         public string? Bio { get; set; }
         public decimal ConsultationFee { get; set; }
         public int? AssignedAdminId { get; set; }
+        public Guid? AssignedAdminPublicId { get; set; }
         public string? AssignedAdminName { get; set; }
         public bool IsActive { get; set; }
         public DateTime CreatedAt { get; set; }

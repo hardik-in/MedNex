@@ -1,0 +1,190 @@
+diff --git a/MedNex_Backend.API/DTOs/Appointment/AvailableSlotDto.cs b/MedNex_Backend.API/DTOs/Appointment/AvailableSlotDto.cs
+index c41daa3..595d696 100644
+--- a/MedNex_Backend.API/DTOs/Appointment/AvailableSlotDto.cs
++++ b/MedNex_Backend.API/DTOs/Appointment/AvailableSlotDto.cs
+@@ -3,6 +3,7 @@
+     public class AvailableSlotDto
+     {
+         public int TimeSlotId { get; set; }
++        public Guid PublicId { get; set; }
+         public DateTime Date { get; set; }
+         public TimeSpan StartTime { get; set; }
+         public TimeSpan EndTime { get; set; }
+diff --git a/MedNex_Backend.API/DTOs/Appointment/CreateAppointmentDto.cs b/MedNex_Backend.API/DTOs/Appointment/CreateAppointmentDto.cs
+index 0ca9046..ecc4572 100644
+--- a/MedNex_Backend.API/DTOs/Appointment/CreateAppointmentDto.cs
++++ b/MedNex_Backend.API/DTOs/Appointment/CreateAppointmentDto.cs
+@@ -1,4 +1,5 @@
+ ﻿using System.ComponentModel.DataAnnotations;
++using System.Text.Json.Serialization;
+ 
+ namespace MedNex_Backend.API.DTOs.Appointment
+ {
+@@ -7,19 +8,24 @@ namespace MedNex_Backend.API.DTOs.Appointment
+         [Required]
+         public int PatientId { get; set; }
+ 
+-        [Required]
++        // Sent by the frontend (Guid publicIds)
++        public Guid DoctorPublicId { get; set; }
++        public Guid TimeSlotPublicId { get; set; }
++
++        // Internal ids — resolved from the publicIds in AppointmentService
++        [JsonIgnore]
+         public int DoctorId { get; set; }
+ 
+-        [Required]
++        [JsonIgnore]
+         public int TimeSlotId { get; set; }
+ 
+         [Required]
+         public DateTime AppointmentDate { get; set; }
+ 
+         [MaxLength(500)]
+-        public string Reason { get; set; }
++        public string? Reason { get; set; }
+ 
+         [MaxLength(1000)]
+-        public string Notes { get; set; }
++        public string? Notes { get; set; }
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/MedNex_Backend.API/Services/Implementations/AppointmentService.cs b/MedNex_Backend.API/Services/Implementations/AppointmentService.cs
+index 3ac59ec..e02241f 100644
+--- a/MedNex_Backend.API/Services/Implementations/AppointmentService.cs
++++ b/MedNex_Backend.API/Services/Implementations/AppointmentService.cs
+@@ -98,6 +98,7 @@ namespace MedNex_Backend.API.Services.Implementations
+             return slots.Select(s => new AvailableSlotDto
+             {
+                 TimeSlotId = s.Id,
++                PublicId = s.PublicId,
+                 Date = s.Date,
+                 StartTime = s.StartTime,
+                 EndTime = s.EndTime,
+@@ -108,6 +109,21 @@ namespace MedNex_Backend.API.Services.Implementations
+ 
+         public async Task<AppointmentDto> CreateAppointmentAsync(CreateAppointmentDto dto)
+         {
++            // Resolve internal ids from the public Guids sent by the frontend
++            if (dto.DoctorPublicId != Guid.Empty)
++            {
++                var doctorByPublicId = await _doctorRepository.GetByPublicIdAsync(dto.DoctorPublicId)
++                    ?? throw new KeyNotFoundException("Doctor not found.");
++                dto.DoctorId = doctorByPublicId.Id;
++            }
++
++            if (dto.TimeSlotPublicId != Guid.Empty)
++            {
++                var slotByPublicId = await _timeSlotRepository.GetByPublicIdAsync(dto.TimeSlotPublicId)
++                    ?? throw new KeyNotFoundException("Time slot not found.");
++                dto.TimeSlotId = slotByPublicId.Id;
++            }
++
+             var patient = await _patientRepository.GetByIdAsync(dto.PatientId);
+             if (patient == null)
+                 throw new KeyNotFoundException("Patient not found.");
+@@ -231,6 +247,8 @@ namespace MedNex_Backend.API.Services.Implementations
+         {
+             return new AppointmentDto
+             {
++                InternalId = a.Id,
++                PatientInternalId = a.PatientId,
+                 PublicId = a.PublicId,
+                 ReferenceId = a.ReferenceId,
+                 PatientPublicId = a.Patient.PublicId,
+@@ -256,6 +274,7 @@ namespace MedNex_Backend.API.Services.Implementations
+         {
+             return new AppointmentListDto
+             {
++                InternalId = a.Id,
+                 PublicId = a.PublicId,
+                 ReferenceId = a.ReferenceId,
+                 PatientPublicId = a.Patient.PublicId,      // ← added
+diff --git a/MedNex_Backend.API/Services/Implementations/MedicalRecordService.cs b/MedNex_Backend.API/Services/Implementations/MedicalRecordService.cs
+index 2c46332..fa77df4 100644
+--- a/MedNex_Backend.API/Services/Implementations/MedicalRecordService.cs
++++ b/MedNex_Backend.API/Services/Implementations/MedicalRecordService.cs
+@@ -164,6 +164,7 @@ namespace MedNex_Backend.API.Services.Implementations
+         {
+             return new MedicalRecordDto
+             {
++                InternalId = record.Id,
+                 PublicId = record.PublicId,
+                 ReferenceId = record.ReferenceId,
+                 PatientPublicId = record.Patient.PublicId,
+diff --git a/MedNex_Backend.API/Services/Implementations/PatientService.cs b/MedNex_Backend.API/Services/Implementations/PatientService.cs
+index c8722cd..3aab8b8 100644
+--- a/MedNex_Backend.API/Services/Implementations/PatientService.cs
++++ b/MedNex_Backend.API/Services/Implementations/PatientService.cs
+@@ -144,6 +144,7 @@ namespace MedNex_Backend.API.Services.Implementations
+         {
+             return new PatientDto
+             {
++                InternalId = patient.Id,
+                 PublicId = patient.PublicId,
+                 ReferenceId = patient.ReferenceId,
+                 UserId = patient.UserId,
+diff --git a/MedNex_Backend.API/Services/Implementations/PrescriptionService.cs b/MedNex_Backend.API/Services/Implementations/PrescriptionService.cs
+index 4e964a5..de62475 100644
+--- a/MedNex_Backend.API/Services/Implementations/PrescriptionService.cs
++++ b/MedNex_Backend.API/Services/Implementations/PrescriptionService.cs
+@@ -129,6 +129,7 @@ namespace MedNex_Backend.API.Services.Implementations
+         {
+             return new PrescriptionDto
+             {
++                InternalId = p.Id,
+                 PublicId = p.PublicId,
+                 ReferenceId = p.ReferenceId,
+                 PatientPublicId = p.Patient.PublicId,
+diff --git a/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts b/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts
+index 7e86b30..bbb393b 100644
+--- a/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts
++++ b/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts
+@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+ import { PatientService } from '../patient.service';
+ import { ToastService } from '../../../core/toast/toast.service';
+ import { Doctor } from '../../../shared/models/doctor.model';
+-import { TimeSlot, SlotStatus } from '../../../shared/models/time-slot.model';
++import { TimeSlot } from '../../../shared/models/time-slot.model';
+ 
+ @Component({
+   selector: 'app-book-appointment',
+@@ -65,8 +65,8 @@ export class BookAppointmentComponent implements OnInit {
+ 
+     this.svc.getAvailableSlots(this.doctorPublicId, this.selectedDate).subscribe({
+       next: (slots) => {
+-        // Only show Available slots — use enum constant not magic number 1
+-        this.slots        = slots.filter((s) => s.status === SlotStatus.Available);
++        // The available-slots endpoint already returns only Available slots
++        this.slots        = slots;
+         this.loadingSlots = false;
+       },
+       error: () => {
+@@ -93,8 +93,8 @@ export class BookAppointmentComponent implements OnInit {
+ 
+     this.booking = true;
+     this.svc.createAppointment({
+-      doctorId:        this.doctorPublicId,    // Guid string
+-      timeSlotId:      this.selectedSlotId,    // Guid string
++      doctorPublicId:   this.doctorPublicId,   // Guid string
++      timeSlotPublicId: this.selectedSlotId,   // Guid string
+       appointmentDate: this.selectedDate,
+       reason:          this.reason.trim(),
+     }).subscribe({
+diff --git a/MedNex_frontend/src/app/shared/models/appointment.model.ts b/MedNex_frontend/src/app/shared/models/appointment.model.ts
+index 45e84c8..87c181a 100644
+--- a/MedNex_frontend/src/app/shared/models/appointment.model.ts
++++ b/MedNex_frontend/src/app/shared/models/appointment.model.ts
+@@ -48,8 +48,8 @@ export interface Appointment {
+ 
+ // ── Requests ──────────────────────────────────────────────────────────────
+ export interface CreateAppointmentPayload {
+-  doctorId: string;             // publicId (Guid)
+-  timeSlotId: string;           // publicId (Guid)
++  doctorPublicId: string;       // Guid
++  timeSlotPublicId: string;     // Guid
+   appointmentDate: string;
+   reason: string;
+   notes?: string;               // optional — not always required

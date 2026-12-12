@@ -19,11 +19,11 @@
     <select class="filter-select" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()"
       aria-label="Filter by status">
       <option value="">All Statuses</option>
-      <option value="1">Pending</option>
-      <option value="2">Confirmed</option>
-      <option value="3">Completed</option>
-      <option value="4">Cancelled</option>
-      <option value="5">No Show</option>
+      <option value="Pending">Pending</option>
+      <option value="Confirmed">Confirmed</option>
+      <option value="Completed">Completed</option>
+      <option value="Cancelled">Cancelled</option>
+      <option value="NoShow">No Show</option>
     </select>
 
     @if (search || statusFilter) {

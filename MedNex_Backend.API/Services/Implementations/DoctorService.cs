@@ -227,7 +227,8 @@ namespace MedNex_Backend.API.Services.Implementations
                 Bio = doctor.Bio,
                 ConsultationFee = doctor.ConsultationFee,
                 AssignedAdminId = doctor.AssignedAdminId,
-                AssignedAdminName = doctor.AssignedAdmin != null
+                AssignedAdminPublicId = doctor.AssignedAdmin?.PublicId,
+                AssignedAdminName = doctor.AssignedAdmin?.User != null
                                               ? $"{doctor.AssignedAdmin.User.FirstName} {doctor.AssignedAdmin.User.LastName}"
                                               : null,
                 IsActive = doctor.User.IsActive,
@@ -249,7 +250,8 @@ namespace MedNex_Backend.API.Services.Implementations
                 YearsOfExperience = doctor.YearsOfExperience,
                 ConsultationFee = doctor.ConsultationFee,
                 AssignedAdminId = doctor.AssignedAdminId,
-                AssignedAdminName = doctor.AssignedAdmin != null
+                AssignedAdminPublicId = doctor.AssignedAdmin?.PublicId,
+                AssignedAdminName = doctor.AssignedAdmin?.User != null
                     ? $"{doctor.AssignedAdmin.User.FirstName} {doctor.AssignedAdmin.User.LastName}"
                     : null,
                 IsActive = doctor.User.IsActive

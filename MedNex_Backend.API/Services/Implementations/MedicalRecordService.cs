@@ -164,6 +164,7 @@ namespace MedNex_Backend.API.Services.Implementations
         {
             return new MedicalRecordDto
             {
+                InternalId = record.Id,
                 PublicId = record.PublicId,
                 ReferenceId = record.ReferenceId,
                 PatientPublicId = record.Patient.PublicId,

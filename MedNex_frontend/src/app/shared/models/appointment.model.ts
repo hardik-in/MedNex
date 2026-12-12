@@ -1,11 +1,11 @@
 // ── Enum ──────────────────────────────────────────────────────────────────
-// Numeric values match backend AppointmentStatus enum exactly
+// String values match what the API sends (it serializes enums as names)
 export enum AppointmentStatus {
-  Pending   = 1,
-  Confirmed = 2,
-  Completed = 3,
-  Cancelled = 4,
-  NoShow    = 5,
+  Pending   = 'Pending',
+  Confirmed = 'Confirmed',
+  Completed = 'Completed',
+  Cancelled = 'Cancelled',
+  NoShow    = 'NoShow',
 }
 
 // Human-readable labels for display in the UI
@@ -48,8 +48,8 @@ export interface Appointment {
 
 // ── Requests ──────────────────────────────────────────────────────────────
 export interface CreateAppointmentPayload {
-  doctorId: string;             // publicId (Guid)
-  timeSlotId: string;           // publicId (Guid)
+  doctorPublicId: string;             // publicId (Guid)
+  timeSlotPublicId: string;           // publicId (Guid)
   appointmentDate: string;
   reason: string;
   notes?: string;               // optional — not always required

@@ -2,6 +2,7 @@
 {
     public class AvailableSlotDto
     {
+        public Guid PublicId { get; set; }
         public int TimeSlotId { get; set; }
         public DateTime Date { get; set; }
         public TimeSpan StartTime { get; set; }

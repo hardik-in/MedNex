@@ -22,10 +22,10 @@
       (ngModelChange)="applyFilters()"
       aria-label="Filter by status"
     >
-      <option [ngValue]="0">All Statuses</option>
-      <option [ngValue]="1">Available</option>
-      <option [ngValue]="2">Booked</option>
-      <option [ngValue]="3">Blocked</option>
+      <option value="">All Statuses</option>
+      <option value="Available">Available</option>
+      <option value="Booked">Booked</option>
+      <option value="Blocked">Blocked</option>
     </select>
 
     <button

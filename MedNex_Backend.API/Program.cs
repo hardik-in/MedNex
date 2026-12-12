@@ -43,7 +43,11 @@ builder.Services.AddScoped<IMedicalRecordService, MedicalRecordService>();
 builder.Services.AddScoped<IPrescriptionService, PrescriptionService>();
 builder.Services.AddScoped<IAdminDashboardService, AdminDashboardService>();
 
-builder.Services.AddControllers()
+builder.Services.AddControllers(options =>
+{
+    // Only enforce fields explicitly marked [Required]
+    options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
+})
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());

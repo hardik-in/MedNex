@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PatientService } from '../patient.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Doctor } from '../../../shared/models/doctor.model';
-import { TimeSlot, SlotStatus } from '../../../shared/models/time-slot.model';
+import { TimeSlot } from '../../../shared/models/time-slot.model';
 
 @Component({
   selector: 'app-book-appointment',
@@ -66,7 +66,8 @@ export class BookAppointmentComponent implements OnInit {
     this.svc.getAvailableSlots(this.doctorPublicId, this.selectedDate).subscribe({
       next: (slots) => {
         // Only show Available slots — use enum constant not magic number 1
-        this.slots        = slots.filter((s) => s.status === SlotStatus.Available);
+                // The endpoint already returns only available slots
+        this.slots        = slots;
         this.loadingSlots = false;
       },
       error: () => {
@@ -93,8 +94,8 @@ export class BookAppointmentComponent implements OnInit {
 
     this.booking = true;
     this.svc.createAppointment({
-      doctorId:        this.doctorPublicId,    // Guid string
-      timeSlotId:      this.selectedSlotId,    // Guid string
+      doctorPublicId:   this.doctorPublicId,   // Guid string
+      timeSlotPublicId: this.selectedSlotId,   // Guid string
       appointmentDate: this.selectedDate,
       reason:          this.reason.trim(),
     }).subscribe({

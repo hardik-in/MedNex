@@ -1,9 +1,9 @@
 // ── Enum ──────────────────────────────────────────────────────────────────
-// Numeric values match backend SlotStatus enum exactly
+// String values match what the API sends (it serializes enums as names)
 export enum SlotStatus {
-  Available = 1,
-  Booked    = 2,
-  Blocked   = 3,
+  Available = 'Available',
+  Booked    = 'Booked',
+  Blocked   = 'Blocked',
 }
 
 export const SLOT_STATUS_LABEL: Record<SlotStatus, string> = {

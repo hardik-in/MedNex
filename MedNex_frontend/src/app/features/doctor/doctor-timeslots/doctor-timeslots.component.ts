@@ -22,7 +22,7 @@ export class DoctorTimeslotsComponent implements OnInit {
   error   = '';
 
   // Timeslot status IS numeric — backend does not use JsonStringEnumConverter here
-  statusFilter  = 0; // 0 = all
+  statusFilter  = ''; // empty string = all
   dateFilter    = '';
   showTodayOnly = true;
   readonly today = new Date().toISOString().split('T')[0];
@@ -62,7 +62,7 @@ export class DoctorTimeslotsComponent implements OnInit {
       result = result.filter((s) => s.date?.startsWith(this.dateFilter));
     }
 
-    if (this.statusFilter !== 0) {
+    if (this.statusFilter) {
       result = result.filter((s) => s.status === this.statusFilter);
     }
 

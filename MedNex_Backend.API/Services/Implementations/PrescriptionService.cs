@@ -129,6 +129,7 @@ namespace MedNex_Backend.API.Services.Implementations
         {
             return new PrescriptionDto
             {
+                InternalId = p.Id,
                 PublicId = p.PublicId,
                 ReferenceId = p.ReferenceId,
                 PatientPublicId = p.Patient.PublicId,

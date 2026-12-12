@@ -60,7 +60,7 @@ export class MyAppointmentsComponent implements OnInit {
 
   applyFilters(): void {
     const q = this.search.trim().toLowerCase();
-    const s = this.statusFilter ? Number(this.statusFilter) : null;
+    const s = this.statusFilter || null;
     this.filtered = this.appointments.filter((a) => {
       const matchSearch = !q || (a.doctorName ?? '').toLowerCase().includes(q);
       const matchStatus = s === null || a.status === s;
