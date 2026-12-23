@@ -53,7 +53,8 @@ export class RegisterAdminComponent {
       department:  ['', Validators.required],
       gender:      ['', Validators.required],
       dateOfBirth: ['', [Validators.required, minAgeValidator(21)]],
-      address:     [''],
+      address:     ['', Validators.required],
+      registrationCode: ['', Validators.required],
     },
     { validators: passwordMatchValidator },
   );
@@ -88,7 +89,8 @@ export class RegisterAdminComponent {
       gender:      Number(v.gender),
       dateOfBirth: v.dateOfBirth,
       role:        ADMIN_ROLE,
-      address:     v.address || undefined,
+      address:     v.address,
+      adminRegistrationCode: v.registrationCode,
     };
 
     this.http

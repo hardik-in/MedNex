@@ -1,0 +1,41 @@
+diff --git a/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.html b/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.html
+index 5dba4f0..73da8b8 100644
+--- a/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.html
++++ b/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.html
+@@ -172,6 +172,16 @@
+ 
+           <div class="form-section-label">Security</div>
+ 
++          <div class="input-group">
++            <label for="a-code">Admin Registration Code <span class="req">*</span></label>
++            <input id="a-code" type="password" formControlName="registrationCode" autocomplete="off"
++              placeholder="Secret code from your administrator"
++              [class.input-error]="f['registrationCode'].invalid && (f['registrationCode'].touched || submitted)"/>
++            @if (f['registrationCode'].invalid && (f['registrationCode'].touched || submitted)) {
++              <span class="field-error">Required.</span>
++            }
++          </div>
++
+           <div class="input-group">
+             <label for="a-password">Password <span class="req">*</span></label>
+             <div class="password-container">
+diff --git a/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.ts b/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.ts
+index f58f943..8b9f84f 100644
+--- a/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.ts
++++ b/MedNex_frontend/src/app/features/auth/register-admin/register-admin.component.ts
+@@ -54,6 +54,7 @@ export class RegisterAdminComponent {
+       gender:      ['', Validators.required],
+       dateOfBirth: ['', [Validators.required, minAgeValidator(21)]],
+       address:     [''],
++      registrationCode: ['', Validators.required],
+     },
+     { validators: passwordMatchValidator },
+   );
+@@ -89,6 +90,7 @@ export class RegisterAdminComponent {
+       dateOfBirth: v.dateOfBirth,
+       role:        ADMIN_ROLE,
+       address:     v.address || undefined,
++      adminRegistrationCode: v.registrationCode,
+     };
+ 
+     this.http
