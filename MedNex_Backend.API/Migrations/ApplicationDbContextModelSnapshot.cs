@@ -693,6 +693,27 @@ namespace MedNex_Backend.API.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("MedNex_Backend.API.Models.Entities.UserPhoto", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserPhotos");
+                });
+
             modelBuilder.Entity("MedNex_Backend.API.Models.Entities.Admin", b =>
                 {
                     b.HasOne("MedNex_Backend.API.Models.Entities.User", "User")
@@ -840,6 +861,15 @@ namespace MedNex_Backend.API.Migrations
                         .IsRequired();
 
                     b.Navigation("Doctor");
+                });
+
+            modelBuilder.Entity("MedNex_Backend.API.Models.Entities.UserPhoto", b =>
+                {
+                    b.HasOne("MedNex_Backend.API.Models.Entities.User", null)
+                        .WithOne()
+                        .HasForeignKey("MedNex_Backend.API.Models.Entities.UserPhoto", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("MedNex_Backend.API.Models.Entities.Admin", b =>

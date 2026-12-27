@@ -19,6 +19,7 @@ namespace MedNex_Backend.API.Data
         public DbSet<MedicalRecord> MedicalRecords { get; set; }
         public DbSet<Prescription> Prescriptions { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
+        public DbSet<UserPhoto> UserPhotos { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -62,6 +63,17 @@ namespace MedNex_Backend.API.Data
                       .OnDelete(DeleteBehavior.Cascade)
                       .IsRequired(false);
                 // Cascade: deleting a User removes all their refresh tokens
+            });
+
+            // ── UserPhoto (one per user) ──────────────────────────────────
+            modelBuilder.Entity<UserPhoto>(entity =>
+            {
+                entity.HasKey(p => p.UserId);
+                entity.Property(p => p.UserId).ValueGeneratedNever();
+                entity.HasOne<User>()
+                      .WithOne()
+                      .HasForeignKey<UserPhoto>(p => p.UserId)
+                      .OnDelete(DeleteBehavior.Cascade);
             });
 
             // ── User ──────────────────────────────────────────────────────
