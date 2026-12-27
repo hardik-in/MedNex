@@ -13,10 +13,11 @@ interface AdminOption {
   employeeId?: string;
 }
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-edit-doctor',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule],
+  imports: [ReactiveFormsModule, FormsModule, ProfilePhotoComponent],
   templateUrl: './edit-doctor.component.html',
   styleUrl: './edit-doctor.component.css',
 })

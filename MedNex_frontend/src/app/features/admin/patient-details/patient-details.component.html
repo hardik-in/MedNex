@@ -32,9 +32,8 @@
 
     <div class="profile-card">
       <div class="profile-hero">
-        <div class="profile-avatar" aria-hidden="true">
-          {{ patient.firstName?.[0] }}{{ patient.lastName?.[0] }}
-        </div>
+        <app-profile-photo [path]="'patient/' + patient.publicId" [size]="72"
+          [initials]="patient.firstName.charAt(0) + patient.lastName.charAt(0)" />
         <div class="profile-identity">
           <span class="page-eyebrow">Patient Profile</span>
           <h1 class="page-title">{{ patient.firstName }} {{ patient.lastName }}</h1>

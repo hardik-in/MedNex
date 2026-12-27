@@ -5,10 +5,11 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/theme.service';
 import { ToastComponent } from '../../../core/toast/toast/toast.component';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-admin-layout',
   standalone: true,
-  imports: [RouterModule, DatePipe, ToastComponent], // CommonModule removed — not needed
+  imports: [RouterModule, DatePipe, ToastComponent, ProfilePhotoComponent], // CommonModule removed — not needed
   templateUrl: './admin-layout.component.html',
   styleUrl: './admin-layout.component.css',
 })

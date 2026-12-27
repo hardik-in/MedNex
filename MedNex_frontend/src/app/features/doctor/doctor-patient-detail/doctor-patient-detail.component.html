@@ -16,9 +16,7 @@
   } @else if (patient) {
 
     <div class="profile-header">
-      <div class="profile-avatar" aria-hidden="true">
-        {{ p.firstName.charAt(0).toUpperCase() }}
-      </div>
+      <app-profile-photo [path]="'patient/' + p.publicId" [size]="64" [initials]="p.firstName.charAt(0)" />
       <div class="profile-meta">
         <span class="eyebrow">Patient Profile</span>
         <h1 class="page-title">{{ p.firstName }} {{ p.lastName }}</h1>

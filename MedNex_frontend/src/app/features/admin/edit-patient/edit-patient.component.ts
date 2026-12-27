@@ -4,10 +4,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AdminService } from '../admin.service';
 import { ToastService } from '../../../core/toast/toast.service';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-edit-patient',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ProfilePhotoComponent],
   templateUrl: './edit-patient.component.html',
   styleUrl: './edit-patient.component.css',
 })

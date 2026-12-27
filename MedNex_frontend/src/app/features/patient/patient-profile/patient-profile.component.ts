@@ -1,16 +1,18 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { DatePipe, NgClass } from '@angular/common';
-import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+import { DatePipe } from '@angular/common';
+import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
 import { PatientService } from '../patient.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Patient } from '../../../shared/models/patient.model';
 
+import { ProfilePageComponent, ProfileSection } from '../../../shared/profile-page/profile-page.component';
+
 @Component({
   selector: 'app-patient-profile',
   standalone: true,
-  imports: [DatePipe, NgClass, ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ProfilePageComponent],
   templateUrl: './patient-profile.component.html',
-  styleUrl: './patient-profile.component.css',
+  styleUrl: '../../../shared/profile-page/profile-form.css',
 })
 export class PatientProfileComponent implements OnInit {
   private svc   = inject(PatientService);
@@ -27,12 +29,8 @@ export class PatientProfileComponent implements OnInit {
   private originalValues: unknown = null;
 
   form = this.fb.group({
-    firstName:             ['', Validators.required],
-    lastName:              ['', Validators.required],
     phoneNumber:           [''],
     address:               [''],
-    allergies:             [''],
-    medicalHistory:        [''],
     emergencyContactName:  [''],
     emergencyContactPhone: [''],
   });
@@ -41,6 +39,39 @@ export class PatientProfileComponent implements OnInit {
 
   get p(): Patient { return this.profile!; }
   
+  private date = new DatePipe('en-US');
+
+  get tags(): string[] {
+    const p = this.profile;
+    if (!p) return [];
+    return ['Patient', p.referenceId, p.bloodGroup ? this.formatBloodGroup(p.bloodGroup) : '']
+      .filter((t): t is string => !!t);
+  }
+
+  get sections(): ProfileSection[] {
+    const p = this.profile;
+    if (!p) return [];
+    const day = (value: string | undefined) => (value ? this.date.transform(value, 'dd MMM yyyy') : null);
+    return [
+      { title: 'Personal information', fields: [
+        { label: 'Phone', value: p.phoneNumber },
+        { label: 'Gender', value: p.gender ? String(p.gender) : null },
+        { label: 'Date of birth', value: day(p.dateOfBirth) },
+        { label: 'Member since', value: day(p.createdAt) },
+        { label: 'Address', value: p.address, wide: true },
+      ] },
+      { title: 'Medical information', fields: [
+        { label: 'Blood group', value: this.formatBloodGroup(p.bloodGroup) },
+        { label: 'Allergies', value: p.allergies },
+        { label: 'Medical history', value: p.medicalHistory, wide: true },
+      ] },
+      { title: 'Emergency contact', fields: [
+        { label: 'Name', value: p.emergencyContactName },
+        { label: 'Phone', value: p.emergencyContactPhone },
+      ] },
+    ];
+  }
+
   ngOnInit(): void {
     this.svc.getMyProfile().subscribe({
       next: (p) => {
@@ -57,12 +88,8 @@ export class PatientProfileComponent implements OnInit {
 
   private patchForm(p: Patient): void {
     this.form.patchValue({
-      firstName:             p.firstName             ?? '',
-      lastName:              p.lastName              ?? '',
       phoneNumber:           p.phoneNumber           ?? '',
       address:               p.address               ?? '',
-      allergies:             p.allergies             ?? '',
-      medicalHistory:        p.medicalHistory        ?? '',
       emergencyContactName:  p.emergencyContactName  ?? '',
       emergencyContactPhone: p.emergencyContactPhone ?? '',
     });
@@ -86,7 +113,7 @@ export class PatientProfileComponent implements OnInit {
     const hasChanges =
       JSON.stringify(this.form.getRawValue()) !== JSON.stringify(this.originalValues);
     if (!hasChanges) {
-      this.toast.warning('No changes were made.');
+      this.isEditing = false;
       return;
     }
     this.showConfirmPopup = true;

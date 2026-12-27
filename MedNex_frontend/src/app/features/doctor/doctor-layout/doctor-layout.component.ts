@@ -7,10 +7,11 @@ import { DoctorService } from '../doctor.service';
 import { ToastComponent } from '../../../core/toast/toast/toast.component';
 import { Doctor } from '../../../shared/models/doctor.model';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-doctor-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, ToastComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, ToastComponent, ProfilePhotoComponent],
   templateUrl: './doctor-layout.component.html',
   styleUrl: './doctor-layout.component.css',  // singular in Angular 18
 })

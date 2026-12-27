@@ -19,10 +19,11 @@ const GENDER_MAP: Record<string, string> = {
   '2': 'Other',
 };
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-patient-details',
   standalone: true,
-  imports: [NgClass, DatePipe, RouterModule],
+  imports: [NgClass, DatePipe, RouterModule, ProfilePhotoComponent],
   templateUrl: './patient-details.component.html',
   styleUrl: './patient-details.component.css',
 })

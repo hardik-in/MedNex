@@ -5,10 +5,11 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService } from '../../../core/theme.service';
 import { ToastComponent } from '../../../core/toast/toast/toast.component';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-patient-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, ToastComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, DatePipe, ToastComponent, ProfilePhotoComponent],
   templateUrl: './patient-layout.component.html',
   styleUrl: './patient-layout.component.css',
 })

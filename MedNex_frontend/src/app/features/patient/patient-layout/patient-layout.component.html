@@ -90,7 +90,7 @@
 
       @if (user()) {
         <div class="patient-profile">
-          <div class="patient-avatar" aria-hidden="true">{{ initials }}</div>
+          <app-profile-photo path="me" [size]="34" [initials]="initials" />
           <div class="patient-info">
             <span class="patient-name">{{ user()!.firstName }} {{ user()!.lastName }}</span>
             <span class="patient-role">Patient</span>

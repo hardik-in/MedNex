@@ -1,0 +1,78 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <span class="eyebrow">{{ portal }}</span>
+      <h1>{{ editing ? 'Edit Profile' : 'My Profile' }}</h1>
+    </div>
+
+    @if (!loading && name) {
+      <div class="actions">
+        @if (editing && photoOnly) {
+          <button type="button" class="btn primary" (click)="cancelled.emit()">Done</button>
+        } @else if (editing) {
+          <button type="button" class="btn ghost" (click)="cancelled.emit()">Cancel</button>
+          <button type="button" class="btn primary" [disabled]="saving" (click)="saved.emit()">
+            {{ saving ? 'Saving…' : 'Save Changes' }}
+          </button>
+        } @else {
+          <button type="button" class="btn primary" (click)="edit.emit()">Edit Profile</button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (loading) {
+    <p class="loading" aria-live="polite">Loading profile…</p>
+  } @else if (name) {
+    <div class="layout">
+      <aside class="card identity">
+        <div class="banner"></div>
+        <div class="identity-body">
+          <app-profile-photo path="me" [size]="112" [initials]="initials" [editable]="editing" />
+          <h2>{{ name }}</h2>
+          <p class="subtitle">{{ subtitle }}</p>
+          <div class="tags">
+            @for (tag of tags; track tag) {
+              <span class="tag">{{ tag }}</span>
+            }
+          </div>
+          @if (editing) {
+            <p class="hint">Use the pencil to change your photo. It saves straight away.</p>
+          }
+        </div>
+      </aside>
+
+      <div class="content">
+        @if (editing) {
+          <ng-content />
+        } @else {
+          @for (section of sections; track section.title) {
+            <section class="card">
+              <h3>{{ section.title }}</h3>
+              <dl>
+                @for (field of section.fields; track field.label) {
+                  <div [class.wide]="field.wide">
+                    <dt>{{ field.label }}</dt>
+                    <dd>{{ field.value || '—' }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+        }
+      </div>
+    </div>
+  }
+</div>
+
+@if (confirmOpen) {
+  <div class="overlay" (click)="dismissed.emit()"></div>
+  <div class="popup" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+    <h3 id="confirm-title">Save changes?</h3>
+    <p>Your profile will be updated immediately.</p>
+    <div class="actions">
+      <button type="button" class="btn ghost" (click)="dismissed.emit()">Cancel</button>
+      <button type="button" class="btn primary" (click)="confirmed.emit()">Save</button>
+    </div>
+  </div>
+}

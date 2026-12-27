@@ -58,7 +58,7 @@
     <!-- Profile Hero -->
     <div class="profile-card">
       <div class="profile-hero">
-        <div class="profile-avatar" aria-hidden="true">{{ getInitials() }}</div>
+        <app-profile-photo [path]="'doctor/' + doctor.publicId" [size]="72" [initials]="getInitials()" />
         <div class="profile-identity">
           <span class="page-eyebrow">Doctor Profile</span>
           <h1 class="page-title">

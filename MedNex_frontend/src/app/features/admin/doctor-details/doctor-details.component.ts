@@ -8,10 +8,11 @@ import { AdminService } from '../admin.service';
 import { Doctor } from '../../../shared/models/doctor.model';
 import { Appointment, AppointmentStatus, APPOINTMENT_STATUS_LABEL, APPOINTMENT_STATUS_CLASS } from '../../../shared/models/appointment.model';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-doctor-details',
   standalone: true,
-  imports: [NgClass, DatePipe, RouterModule, FormsModule, JsonPipe],
+  imports: [NgClass, DatePipe, RouterModule, FormsModule, JsonPipe, ProfilePhotoComponent],
   templateUrl: './doctor-details.component.html',
   styleUrl: './doctor-details.component.css',
 })

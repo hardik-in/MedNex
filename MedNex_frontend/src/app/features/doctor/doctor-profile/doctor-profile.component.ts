@@ -4,12 +4,13 @@ import { DoctorService } from '../doctor.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Doctor } from '../../../shared/models/doctor.model';
 
+import { ProfilePageComponent, ProfileSection } from '../../../shared/profile-page/profile-page.component';
 @Component({
   selector: 'app-doctor-profile',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, ProfilePageComponent],
   templateUrl: './doctor-profile.component.html',
-  styleUrl: './doctor-profile.component.css',
+  styleUrl: '../../../shared/profile-page/profile-form.css',
 })
 export class DoctorProfileComponent implements OnInit {
   private doctorService = inject(DoctorService);
@@ -43,6 +44,34 @@ export class DoctorProfileComponent implements OnInit {
   }
 
   get p(): Doctor { return this.profile!; }
+
+  get tags(): string[] {
+    const p = this.profile;
+    if (!p) return [];
+    return ['Doctor', p.specialization ? String(p.specialization) : '']
+      .filter((t) => !!t);
+  }
+
+  get sections(): ProfileSection[] {
+    const p = this.profile;
+    if (!p) return [];
+    return [
+      { title: 'Personal information', fields: [
+        { label: 'Phone', value: p.phoneNumber },
+        { label: 'Gender', value: this.getGender(p.gender) },
+        { label: 'Date of birth', value: this.formatDate(p.dateOfBirth) },
+        { label: 'Address', value: p.address, wide: true },
+      ] },
+      { title: 'Professional information', fields: [
+        { label: 'License number', value: p.licenseNumber },
+        { label: 'Experience', value: this.getExperienceYears(p.careerStartDate) },
+        { label: 'Consultation fee', value: this.formatFee(p.consultationFee) },
+        { label: 'Specialization', value: p.specialization ? String(p.specialization) : null },
+        { label: 'Bio', value: p.bio, wide: true },
+        { label: 'Qualifications', value: p.qualifications, wide: true },
+      ] },
+    ];
+  }
 
   ngOnInit(): void {
     this.loadProfile();
@@ -88,7 +117,7 @@ export class DoctorProfileComponent implements OnInit {
       JSON.stringify(this.form.getRawValue()) !==
       JSON.stringify(this.originalValues);
     if (!hasChanges) {
-      this.toast.warning('No changes were made.');
+      this.isEditMode = false;
       return;
     }
     this.showConfirmPopup = true;

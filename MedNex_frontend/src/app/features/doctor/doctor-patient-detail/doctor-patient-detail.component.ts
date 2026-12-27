@@ -15,10 +15,11 @@ const STATUS_MAP: Record<string, { label: string; css: string }> = {
 
 const GENDER_MAP: Record<string, string> = { '0': 'Male', '1': 'Female', '2': 'Other' };
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 @Component({
   selector: 'app-doctor-patient-detail',
   standalone: true,
-  imports: [NgClass, DatePipe],
+  imports: [NgClass, DatePipe, ProfilePhotoComponent],
   templateUrl: './doctor-patient-detail.component.html',
   styleUrl: './doctor-patient-detail.component.css',
 })

@@ -15,6 +15,12 @@
 
   <form [formGroup]="form" (ngSubmit)="requestConfirm()" class="form-card" novalidate>
 
+    <div style="display: flex; justify-content: center; padding-bottom: 20px">
+      @if (publicId) {
+        <app-profile-photo [path]="'doctor/' + publicId" [size]="104" [editable]="true" />
+      }
+    </div>
+
     <div class="form-section">
       <p class="section-label">Personal Information</p>
       <div class="form-grid">

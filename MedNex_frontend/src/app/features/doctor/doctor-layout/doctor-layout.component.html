@@ -101,7 +101,7 @@
 
       @if (user()) {
         <div class="doctor-profile">
-          <div class="doctor-avatar" aria-hidden="true">{{ initials }}</div>
+          <app-profile-photo path="me" [size]="34" [initials]="initials" />
           <div class="doctor-info">
             <span class="doctor-name">Dr. {{ profile?.firstName || user()!.firstName }}</span>
             <span class="doctor-role">{{ profile?.specialization || 'General Doctor' }}</span>

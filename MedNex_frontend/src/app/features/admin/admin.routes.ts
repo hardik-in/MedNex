@@ -94,6 +94,14 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'profile',
+        title: 'My Profile — MedNex',
+        loadComponent: () =>
+          import('./admin-profile/admin-profile.component').then(
+            (m) => m.AdminProfileComponent,
+          ),
+      },
+      {
         path: 'create-admin',
         loadComponent: () =>
           import('../auth/register-admin/register-admin.component').then(
