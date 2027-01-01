@@ -19,7 +19,7 @@
 
     <div style="display: flex; justify-content: center; padding-bottom: 20px">
       @if (publicId) {
-        <app-profile-photo [path]="'patient/' + publicId" [size]="104" [editable]="true" />
+        <app-profile-photo [path]="'patient/' + publicId" [size]="104" [editable]="true" (photoSaved)="photoChanged = true" />
       }
     </div>
 

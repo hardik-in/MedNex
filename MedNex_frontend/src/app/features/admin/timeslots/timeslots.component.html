@@ -4,7 +4,7 @@
       <span class="page-eyebrow">Admin</span>
       <h1 class="page-title">Manage Time Slots</h1>
     </div>
-    <button class="btn-primary" type="button"
+    <button class="btn-primary" type="button" [disabled]="!canManage"
       (click)="router.navigate(['/admin/create-timeslot'])">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -43,6 +43,12 @@
     </select>
   </div>
 
+  @if (!canManage) {
+    <p class="notice" role="status">
+      This doctor is assigned to {{ ownerName }}. You can view these slots but not create or delete them.
+    </p>
+  }
+
   @if (loading) {
     <div class="loading-state" aria-live="polite">
       <div class="loading-spinner"></div>
@@ -67,7 +73,7 @@
             <polyline points="12 6 12 12 16 14"/>
           </svg>
           <span>No time slots found for this doctor</span>
-          <button class="btn-primary-sm" (click)="router.navigate(['/admin/create-timeslot'])">
+          <button class="btn-primary-sm" [disabled]="!canManage" (click)="router.navigate(['/admin/create-timeslot'])">
             Create Slots
           </button>
         </div>
@@ -104,8 +110,8 @@
                     <!-- Disable delete on booked slots using enum constant -->
                     <button class="btn-delete"
                       (click)="confirmDelete(s)"
-                      [disabled]="s.status === SlotStatus.Booked"
-                      [title]="s.status === SlotStatus.Booked ? 'Cannot delete a booked slot' : 'Delete slot'"
+                      [disabled]="s.status === SlotStatus.Booked || !canManage"
+                      [title]="!canManage ? 'Assigned to another admin' : s.status === SlotStatus.Booked ? 'Cannot delete a booked slot' : 'Delete slot'"
                       aria-label="Delete slot">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

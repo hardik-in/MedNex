@@ -6,10 +6,14 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Doctor } from '../../../shared/models/doctor.model';
 import { CreateTimeSlotPayload } from '../../../shared/models/time-slot.model';
 
+import { AuthService } from '../../../core/auth/auth.service';
+import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
+import { TimePickerComponent } from '../../../shared/time-picker/time-picker.component';
+
 @Component({
   selector: 'app-create-timeslot',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, DatePickerComponent, TimePickerComponent],
   templateUrl: './create-timeslot.component.html',
   styleUrl: './create-timeslot.component.css',
 })
@@ -19,7 +23,11 @@ export class CreateTimeslotComponent implements OnInit {
   readonly router = inject(Router);
   private toast   = inject(ToastService);
 
+  private auth = inject(AuthService);
+
   doctors:   Doctor[] = [];
+  myAdminId  = '';
+  readonly today = toIsoDate(new Date());
   creating   = false;
   submitted  = false;
 
@@ -35,7 +43,21 @@ export class CreateTimeslotComponent implements OnInit {
     return this.form.controls;
   }
 
+  isMine(doctor: Doctor): boolean {
+    return !!this.myAdminId && doctor.assignedAdminPublicId === this.myAdminId;
+  }
+
   ngOnInit(): void {
+    this.service.getMyAdminPublicId(this.auth.currentUser()?.email ?? '').subscribe({
+      next: (id) => { this.myAdminId = id; },
+    });
+
+    // Changing the start time clears an end time that is no longer after it
+    this.form.controls.startTime.valueChanges.subscribe((start) => {
+      const end = this.form.controls.endTime.value;
+      if (start && end && end <= start) this.form.controls.endTime.setValue('');
+    });
+
     // Load up to 100 doctors for the selector
     this.service.getDoctors(1, 100).subscribe({
       next: (res) => { this.doctors = res.items; },
@@ -56,6 +78,10 @@ export class CreateTimeslotComponent implements OnInit {
   submit(): void {
     this.submitted = true;
     if (this.form.invalid) return;
+    if (this.calculateSlots() === 0) {
+      this.toast.warning('No slot fits in that time range. Pick a later end time.');
+      return;
+    }
 
     this.creating = true;
     const v = this.form.value;
@@ -77,9 +103,13 @@ export class CreateTimeslotComponent implements OnInit {
         this.toast.success('Time slots created successfully.');
         this.form.reset({ durationMinutes: 30 });
       },
-      error: () => {
+      error: (err) => {
         this.creating = false;
-        this.toast.error('Failed to create time slots. Please try again.');
+        this.toast.error(
+          err?.status === 403
+            ? 'You can only create slots for doctors assigned to you.'
+            : err?.error?.message || 'Failed to create time slots. Please try again.',
+        );
       },
     });
   }

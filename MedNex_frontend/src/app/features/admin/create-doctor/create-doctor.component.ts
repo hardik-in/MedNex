@@ -9,10 +9,15 @@ import {
   minAgeValidator,
 } from '../../../shared/validators/form.validators';
 
+import { PhoneInputComponent } from '../../../shared/phone-input/phone-input.component';
+import { SearchSelectComponent } from '../../../shared/search-select/search-select.component';
+import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
+import { SPECIALIZATIONS, QUALIFICATIONS } from '../../../shared/data/medical-options';
+
 @Component({
   selector: 'app-create-doctor',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PhoneInputComponent, SearchSelectComponent, DatePickerComponent],
   templateUrl: './create-doctor.component.html',
   styleUrl: './create-doctor.component.css',
 })
@@ -28,26 +33,18 @@ export class CreateDoctorComponent {
   passwordVisible      = false;
   confirmPasswordVisible = false;
 
-  readonly countryCodes = [
-    { code: '+91', label: '+91' },
-    { code: '+1',  label: '+1'  },
-    { code: '+44', label: '+44' },
-    { code: '+61', label: '+61' },
-    { code: '+971',label: '+971'},
-    { code: '+65', label: '+65' },
-    { code: '+60', label: '+60' },
-    { code: '+81', label: '+81' },
-    { code: '+49', label: '+49' },
-    { code: '+33', label: '+33' },
-  ];
+  readonly specializations = SPECIALIZATIONS;
+  readonly qualificationOptions = QUALIFICATIONS;
+  readonly today = toIsoDate(new Date());
+  /** Doctors must be at least 25. */
+  readonly latestDob = toIsoDate(new Date(new Date().getFullYear() - 25, new Date().getMonth(), new Date().getDate()));
 
   form = this.fb.nonNullable.group(
     {
       firstName:      ['', [Validators.required, Validators.maxLength(100)]],
       lastName:       ['', [Validators.required, Validators.maxLength(100)]],
       email:          ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
-      countryCode:    ['+91', Validators.required],
-      phoneNumber:    ['', [Validators.required, Validators.pattern(/^\d{6,14}$/)]],
+      phoneNumber:    ['', Validators.required],
       licenseNumber:  ['', [Validators.required, Validators.maxLength(50)]],
       specialization: ['', [Validators.required, Validators.maxLength(100)]],
       qualifications: ['', [Validators.required, Validators.maxLength(200)]],
@@ -89,7 +86,7 @@ export class CreateDoctorComponent {
       lastName:        raw.lastName,
       email:           raw.email,
       password:        raw.password,
-      phoneNumber:     raw.countryCode + raw.phoneNumber,
+      phoneNumber:     raw.phoneNumber,
       licenseNumber:   raw.licenseNumber,
       specialization:  raw.specialization,
       qualifications:  raw.qualifications,

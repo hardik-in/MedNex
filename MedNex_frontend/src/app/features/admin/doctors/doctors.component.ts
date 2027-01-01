@@ -5,10 +5,12 @@ import { AdminService } from '../admin.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Doctor } from '../../../shared/models/doctor.model';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+
 @Component({
   selector: 'app-admin-doctors',
   standalone: true,
-  imports: [ RouterModule],
+  imports: [RouterModule, ProfilePhotoComponent],
   templateUrl: './doctors.component.html',
   styleUrl: './doctors.component.css',
 })
@@ -62,6 +64,10 @@ export class DoctorsComponent implements OnInit {
         this.loading = false;
       },
     });
+  }
+
+  initials(name: string | undefined): string {
+    return (name ?? '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
   }
 
   getAdminName(publicId: string | undefined): string {

@@ -22,6 +22,7 @@ export class EditPatientComponent implements OnInit {
   // Store publicId separately — never rely on a disabled form control for navigation
   publicId = '';
   private originalValues: unknown = null;
+  photoChanged = false;
   showConfirmPopup = false;
 
   form = this.fb.group({
@@ -76,7 +77,12 @@ export class EditPatientComponent implements OnInit {
     const hasChanges =
       JSON.stringify(this.form.getRawValue()) !== JSON.stringify(this.originalValues);
     if (!hasChanges) {
-      this.toast.warning('No changes were made.');
+      if (this.photoChanged) {
+        this.toast.success('Photo saved.');
+        this.router.navigate(['/admin/patients', this.publicId]);
+      } else {
+        this.toast.warning('No changes were made.');
+      }
       return;
     }
     this.showConfirmPopup = true;

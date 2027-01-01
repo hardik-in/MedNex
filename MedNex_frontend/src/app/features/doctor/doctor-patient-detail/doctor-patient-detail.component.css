@@ -353,3 +353,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+.pdf-action { margin-left: auto; }

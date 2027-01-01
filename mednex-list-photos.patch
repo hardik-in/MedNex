@@ -1,0 +1,71 @@
+diff --git a/MedNex_frontend/src/app/features/admin/patients/patients.component.html b/MedNex_frontend/src/app/features/admin/patients/patients.component.html
+index f444a24..59517fc 100644
+--- a/MedNex_frontend/src/app/features/admin/patients/patients.component.html
++++ b/MedNex_frontend/src/app/features/admin/patients/patients.component.html
+@@ -64,9 +64,8 @@
+                 <tr>
+                   <td>
+                     <div class="patient-cell">
+-                      <div class="patient-avatar" aria-hidden="true">
+-                        {{ p.firstName?.[0] }}{{ p.lastName?.[0] }}
+-                      </div>
++                      <app-profile-photo [path]="'patient/' + p.publicId" [size]="36"
++                        [initials]="(p.firstName?.[0] ?? '') + (p.lastName?.[0] ?? '')" />
+                       <div class="patient-info">
+                         <a class="patient-name" [routerLink]="['/admin/patients', p.publicId]">
+                           {{ p.firstName }} {{ p.lastName }}
+diff --git a/MedNex_frontend/src/app/features/admin/patients/patients.component.ts b/MedNex_frontend/src/app/features/admin/patients/patients.component.ts
+index 85313ef..c532b5f 100644
+--- a/MedNex_frontend/src/app/features/admin/patients/patients.component.ts
++++ b/MedNex_frontend/src/app/features/admin/patients/patients.component.ts
+@@ -6,12 +6,14 @@ import { AdminService } from '../admin.service';
+ import { ToastService } from '../../../core/toast/toast.service';
+ import { Patient } from '../../../shared/models/patient.model';
+ 
+-const GENDER_MAP: Record<string, string> = { '0': 'Male', '1': 'Female', '2': 'Other' };
++const GENDER_MAP: Record<string, string> = { Male: 'Male', Female: 'Female', Other: 'Other' };
++
++import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+ 
+ @Component({
+   selector: 'app-patients',
+   standalone: true,
+-  imports: [NgClass, DatePipe, FormsModule, RouterModule],
++  imports: [ProfilePhotoComponent, NgClass, DatePipe, FormsModule, RouterModule],
+   templateUrl: './patients.component.html',
+   styleUrl: './patients.component.css',
+ })
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.html b/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.html
+index 47e7d86..508a3c8 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.html
++++ b/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.html
+@@ -60,9 +60,8 @@
+           @for (p of filtered; track p.patientPublicId) {
+             <tr class="clickable-row" (click)="goToDetail(p.patientPublicId)">
+               <td class="td-name">
+-                <div class="patient-avatar" aria-hidden="true">
+-                  {{ p.patientName?.charAt(0).toUpperCase() }}
+-                </div>
++                <app-profile-photo [path]="'patient/' + p.patientPublicId" [size]="32"
++                        [initials]="p.patientName?.charAt(0) ?? ''" />
+                 {{ p.patientName }}
+               </td>
+               <td>{{ formatDate(p.lastAppointmentDate) }}</td>
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.ts b/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.ts
+index 12fc85a..a95c56e 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.ts
++++ b/MedNex_frontend/src/app/features/doctor/doctor-patients/doctor-patients.component.ts
+@@ -13,10 +13,12 @@ const STATUS_MAP: Record<string, { label: string; css: string }> = {
+   NoShow:    { label: 'No Show',   css: 'status-noshow'    },
+ };
+ 
++import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
++
+ @Component({
+   selector: 'app-doctor-patients',
+   standalone: true,
+-  imports: [NgClass, FormsModule],
++  imports: [ProfilePhotoComponent, NgClass, FormsModule],
+   templateUrl: './doctor-patients.component.html',
+   styleUrl: './doctor-patients.component.css',
+ })

@@ -92,7 +92,6 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  overflow: hidden;
   box-shadow: 0 1px 4px rgba(26, 43, 74, 0.06);
 }
 
@@ -288,6 +287,7 @@
   padding: 20px 32px;
   background: var(--surface-2);
   border-top: 1px solid var(--border-soft);
+  border-radius: 0 0 var(--radius) var(--radius);
 }
 
 .btn-cancel {
@@ -684,4 +684,10 @@
 
 :host-context(body.dark) .popup-overlay {
   background: rgba(0, 0, 0, 0.65);
+}
+
+.field-error {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--danger);
 }

@@ -1,0 +1,108 @@
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-patient-detail/doctor-patient-detail.component.ts b/MedNex_frontend/src/app/features/doctor/doctor-patient-detail/doctor-patient-detail.component.ts
+index 130ce65..3a60d69 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-patient-detail/doctor-patient-detail.component.ts
++++ b/MedNex_frontend/src/app/features/doctor/doctor-patient-detail/doctor-patient-detail.component.ts
+@@ -1,7 +1,9 @@
+ import { Component, OnInit, inject } from '@angular/core';
+ import { NgClass, DatePipe } from '@angular/common';
+ import { ActivatedRoute, Router } from '@angular/router';
++import { EMPTY, Observable, expand, forkJoin, reduce } from 'rxjs';
+ import { DoctorService } from '../doctor.service';
++import { Appointment } from '../../../shared/models/appointment.model';
+ import { Patient } from '../../../shared/models/patient.model';
+ 
+ // Doctor flow — backend uses string status values
+@@ -13,7 +15,7 @@ const STATUS_MAP: Record<string, { label: string; css: string }> = {
+   NoShow:    { label: 'No Show',   css: 'status-noshow'    },
+ };
+ 
+-const GENDER_MAP: Record<string, string> = { '0': 'Male', '1': 'Female', '2': 'Other' };
++const GENDER_MAP: Record<string, string> = { Male: 'Male', Female: 'Female', Other: 'Other' };
+ 
+ import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+ import { PdfButtonComponent } from '../../../shared/pdf-button/pdf-button.component';
+@@ -40,16 +42,19 @@ export class DoctorPatientDetailComponent implements OnInit {
+     // Route param is publicId (Guid string) — never parse as Number
+     const publicId = this.route.snapshot.paramMap.get('publicId') ?? '';
+ 
+-    // getPatientByPublicId returns PatientDetailsResponse which includes
+-    // patient + appointments already — no forkJoin needed
+-    this.service.getPatientByPublicId(publicId).subscribe({
+-      next: (res) => {
+-        this.patient      = res.patient;
+-        this.appointments = [...(res.appointments ?? [])].sort(
+-          (a, b) =>
+-            new Date(b.appointmentDate).getTime() -
+-            new Date(a.appointmentDate).getTime(),
+-        );
++    forkJoin({
++      patient: this.service.getPatientByPublicId(publicId),
++      appointments: this.allMyAppointments(),
++    }).subscribe({
++      next: ({ patient, appointments }) => {
++        this.patient      = patient;
++        this.appointments = appointments
++          .filter((a) => a.patientPublicId === publicId)
++          .sort(
++            (a, b) =>
++              new Date(b.appointmentDate).getTime() -
++              new Date(a.appointmentDate).getTime(),
++          );
+         this.loading = false;
+       },
+       error: () => {
+@@ -59,6 +64,15 @@ export class DoctorPatientDetailComponent implements OnInit {
+     });
+   }
+   
++  // The API caps a page at 50, so follow the pages to get the full history.
++  private allMyAppointments(): Observable<Appointment[]> {
++    const page = (n: number) => this.service.getMyAppointments(n, 50);
++    return page(1).pipe(
++      expand((r) => (r.page * r.pageSize < r.totalCount ? page(r.page + 1) : EMPTY)),
++      reduce((all, r) => all.concat(r.items), [] as Appointment[]),
++    );
++  }
++
+   goBack(): void {
+     this.router.navigate(['/doctor/patients']);
+   }
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor.service.ts b/MedNex_frontend/src/app/features/doctor/doctor.service.ts
+index 58bf03c..16fd788 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor.service.ts
++++ b/MedNex_frontend/src/app/features/doctor/doctor.service.ts
+@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
+ import { BehaviorSubject, Observable, tap } from 'rxjs';
+ import { environment } from '../../../environments/environment';
+ import { Doctor, UpdateDoctorPayload } from '../../shared/models/doctor.model';
+-import { Patient, PatientDetailsResponse } from '../../shared/models/patient.model';
++import { Patient } from '../../shared/models/patient.model';
+ import { Appointment } from '../../shared/models/appointment.model';
+ import { TimeSlot } from '../../shared/models/time-slot.model';
+ import { PagedResult } from '../../shared/models/common.model';
+@@ -47,9 +47,10 @@ export class DoctorService {
+ 
+   // ── Appointments ──────────────────────────────────────────────────────
+ 
+-  getMyAppointments(): Observable<PagedResult<Appointment>> {
++  getMyAppointments(page = 1, pageSize = 10): Observable<PagedResult<Appointment>> {
+     return this.http.get<PagedResult<Appointment>>(
+       `${this.base}/api/appointments/doctor/my`,
++      { params: { page, pageSize } },
+     );
+   }
+ 
+@@ -77,10 +78,9 @@ export class DoctorService {
+     return this.http.get<Patient[]>(`${this.base}/api/doctors/my/patients`);
+   }
+ 
+-  getPatientByPublicId(publicId: string): Observable<PatientDetailsResponse> {
+-    return this.http.get<PatientDetailsResponse>(
+-      `${this.base}/api/patients/${publicId}`,
+-    );
++  // The API returns the patient on its own, without appointments.
++  getPatientByPublicId(publicId: string): Observable<Patient> {
++    return this.http.get<Patient>(`${this.base}/api/patients/${publicId}`);
+   }
+ 
+   // ── TimeSlots ─────────────────────────────────────────────────────────

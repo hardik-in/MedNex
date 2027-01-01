@@ -30,6 +30,8 @@
           }
         </div>
       </div>
+      <app-pdf-button class="pdf-action" [path]="'patient/' + p.publicId + '/summary'"
+        label="Download summary" [filename]="'MedNex-' + p.referenceId + '-summary.pdf'" />
     </div>
 
     <div class="detail-grid">

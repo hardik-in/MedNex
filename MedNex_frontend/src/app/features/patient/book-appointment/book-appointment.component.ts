@@ -6,10 +6,12 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Doctor } from '../../../shared/models/doctor.model';
 import { TimeSlot } from '../../../shared/models/time-slot.model';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+
 @Component({
   selector: 'app-book-appointment',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ProfilePhotoComponent],
   templateUrl: './book-appointment.component.html',
   styleUrl: './book-appointment.component.css',
 })

@@ -7,6 +7,9 @@
 
     @if (!loading && name) {
       <div class="actions">
+        @if (!editing) {
+          <ng-content select="[actions]" />
+        }
         @if (editing && photoOnly) {
           <button type="button" class="btn primary" (click)="cancelled.emit()">Done</button>
         } @else if (editing) {

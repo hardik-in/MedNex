@@ -64,9 +64,8 @@
                 <tr>
                   <td>
                     <div class="patient-cell">
-                      <div class="patient-avatar" aria-hidden="true">
-                        {{ p.firstName?.[0] }}{{ p.lastName?.[0] }}
-                      </div>
+                      <app-profile-photo [path]="'patient/' + p.publicId" [size]="36"
+                        [initials]="(p.firstName?.[0] ?? '') + (p.lastName?.[0] ?? '')" />
                       <div class="patient-info">
                         <a class="patient-name" [routerLink]="['/admin/patients', p.publicId]">
                           {{ p.firstName }} {{ p.lastName }}

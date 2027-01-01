@@ -401,3 +401,7 @@
 .btn-danger:hover {
   opacity: 0.8;
 }
+
+.date-filter {
+  width: 180px;
+}

@@ -1,0 +1,42 @@
+diff --git a/MedNex_Backend.API/Controllers/ReportsController.cs b/MedNex_Backend.API/Controllers/ReportsController.cs
+index a0ce3c9..92d8474 100644
+--- a/MedNex_Backend.API/Controllers/ReportsController.cs
++++ b/MedNex_Backend.API/Controllers/ReportsController.cs
+@@ -84,8 +84,13 @@ namespace MedNex_Backend.API.Controllers
+                 .OrderByDescending(p => p.PrescribedDate)
+                 .ToListAsync();
+ 
++            var photo = await _db.UserPhotos.AsNoTracking()
++                .Where(p => p.UserId == patient.UserId)
++                .Select(p => p.Data)
++                .FirstOrDefaultAsync();
++
+             var pdf = PatientSummaryDocument.Create(
+-                patient, appointments, records, prescriptions,
++                patient, photo, appointments, records, prescriptions,
+                 forPatient, ownVisitsOnly: doctorId != null);
+ 
+             Response.Headers.CacheControl = "private, no-store";
+diff --git a/MedNex_Backend.API/Reports/PatientSummaryDocument.cs b/MedNex_Backend.API/Reports/PatientSummaryDocument.cs
+index 2e63a21..6e27e7c 100644
+--- a/MedNex_Backend.API/Reports/PatientSummaryDocument.cs
++++ b/MedNex_Backend.API/Reports/PatientSummaryDocument.cs
+@@ -17,6 +17,7 @@ namespace MedNex_Backend.API.Reports
+ 
+         public static byte[] Create(
+             Patient patient,
++            byte[]? photo,
+             IReadOnlyList<Appointment> appointments,
+             IReadOnlyList<MedicalRecord> records,
+             IReadOnlyList<Prescription> prescriptions,
+@@ -34,6 +35,10 @@ namespace MedNex_Backend.API.Reports
+ 
+                 page.Header().BorderBottom(2).BorderColor(Brand).PaddingBottom(8).Row(row =>
+                 {
++                    // With no photo uploaded, the header simply has no picture.
++                    if (photo != null)
++                        row.ConstantItem(64).PaddingRight(10).Height(54).Image(photo).FitArea();
++
+                     row.RelativeItem().Column(c =>
+                     {
+                         c.Item().Text("MedNex").FontSize(20).Bold().FontColor(Brand);

@@ -1,0 +1,113 @@
+diff --git a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html
+index 5f50adc..6b0199d 100644
+--- a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html
++++ b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html
+@@ -17,7 +17,7 @@
+ 
+     <div style="display: flex; justify-content: center; padding-bottom: 20px">
+       @if (publicId) {
+-        <app-profile-photo [path]="'doctor/' + publicId" [size]="104" [editable]="true" />
++        <app-profile-photo [path]="'doctor/' + publicId" [size]="104" [editable]="true" (photoSaved)="photoChanged = true" />
+       }
+     </div>
+ 
+diff --git a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts
+index 305224e..921c715 100644
+--- a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts
++++ b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts
+@@ -36,6 +36,7 @@ export class EditDoctorComponent implements OnInit {
+   filteredAdmins: AdminOption[] = [];
+   selectedAdmin: AdminOption | null = null;
+   showAdminPopup = false;
++  photoChanged = false;
+   showConfirmPopup = false;
+   adminSearch = '';
+ 
+@@ -133,7 +134,12 @@ export class EditDoctorComponent implements OnInit {
+     const hasChanges =
+       JSON.stringify(current) !== JSON.stringify(this.originalValues);
+     if (!hasChanges) {
+-      this.toast.warning('No changes were made.');
++      if (this.photoChanged) {
++        this.toast.success('Photo saved.');
++        this.router.navigate(['/admin/doctors', this.publicId]);
++      } else {
++        this.toast.warning('No changes were made.');
++      }
+       return;
+     }
+     this.showConfirmPopup = true;
+diff --git a/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.html b/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.html
+index 516e079..8f78bd6 100644
+--- a/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.html
++++ b/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.html
+@@ -19,7 +19,7 @@
+ 
+     <div style="display: flex; justify-content: center; padding-bottom: 20px">
+       @if (publicId) {
+-        <app-profile-photo [path]="'patient/' + publicId" [size]="104" [editable]="true" />
++        <app-profile-photo [path]="'patient/' + publicId" [size]="104" [editable]="true" (photoSaved)="photoChanged = true" />
+       }
+     </div>
+ 
+diff --git a/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.ts b/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.ts
+index c20ff6c..77c96c6 100644
+--- a/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.ts
++++ b/MedNex_frontend/src/app/features/admin/edit-patient/edit-patient.component.ts
+@@ -22,6 +22,7 @@ export class EditPatientComponent implements OnInit {
+   // Store publicId separately — never rely on a disabled form control for navigation
+   publicId = '';
+   private originalValues: unknown = null;
++  photoChanged = false;
+   showConfirmPopup = false;
+ 
+   form = this.fb.group({
+@@ -76,7 +77,12 @@ export class EditPatientComponent implements OnInit {
+     const hasChanges =
+       JSON.stringify(this.form.getRawValue()) !== JSON.stringify(this.originalValues);
+     if (!hasChanges) {
+-      this.toast.warning('No changes were made.');
++      if (this.photoChanged) {
++        this.toast.success('Photo saved.');
++        this.router.navigate(['/admin/patients', this.publicId]);
++      } else {
++        this.toast.warning('No changes were made.');
++      }
+       return;
+     }
+     this.showConfirmPopup = true;
+diff --git a/MedNex_frontend/src/app/shared/profile-photo/profile-photo.component.ts b/MedNex_frontend/src/app/shared/profile-photo/profile-photo.component.ts
+index 8c42104..fc50c5b 100644
+--- a/MedNex_frontend/src/app/shared/profile-photo/profile-photo.component.ts
++++ b/MedNex_frontend/src/app/shared/profile-photo/profile-photo.component.ts
+@@ -1,4 +1,4 @@
+-import { Component, Input, OnChanges, OnDestroy, PLATFORM_ID, inject } from '@angular/core';
++import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, PLATFORM_ID, inject } from '@angular/core';
+ import { isPlatformBrowser } from '@angular/common';
+ import { HttpClient } from '@angular/common/http';
+ import { Subject, Subscription, filter } from 'rxjs';
+@@ -23,6 +23,8 @@ export class ProfilePhotoComponent implements OnChanges, OnDestroy {
+   @Input() initials = '';
+   @Input() size = 40;
+   @Input() editable = false;
++  /** Fires after a photo has been uploaded or removed on the server. */
++  @Output() photoSaved = new EventEmitter<void>();
+ 
+   // Tells other copies on screen (for example the sidebar) to reload.
+   private static changed = new Subject<ProfilePhotoComponent>();
+@@ -80,6 +82,7 @@ export class ProfilePhotoComponent implements OnChanges, OnDestroy {
+         this.busy = false;
+         this.setImage(photo);
+         ProfilePhotoComponent.changed.next(this);
++        this.photoSaved.emit();
+       },
+       error: (err) => {
+         this.busy = false;
+@@ -98,6 +101,7 @@ export class ProfilePhotoComponent implements OnChanges, OnDestroy {
+         this.busy = false;
+         this.setImage(null);
+         ProfilePhotoComponent.changed.next(this);
++        this.photoSaved.emit();
+       },
+       error: () => {
+         this.busy = false;

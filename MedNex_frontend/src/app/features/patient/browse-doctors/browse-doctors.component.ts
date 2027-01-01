@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { PatientService } from '../patient.service';
 import { Doctor } from '../../../shared/models/doctor.model';
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+
 @Component({
   selector: 'app-browse-doctors',
   standalone: true,
-  imports: [RouterLink, FormsModule],
+  imports: [RouterLink, FormsModule, ProfilePhotoComponent],
   templateUrl: './browse-doctors.component.html',
   styleUrl: './browse-doctors.component.css',
 })

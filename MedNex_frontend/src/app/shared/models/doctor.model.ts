@@ -18,6 +18,7 @@ export interface Doctor {
   yearsOfExperience?: number; 
   careerStartDate: string;      // backend field — not yearsOfExperience
   assignedAdminPublicId?: string;
+  assignedAdminName?: string;
   createdAt?: string;
 }
 

@@ -7,6 +7,8 @@ import { ToastService } from '../../../core/toast/toast.service';
 import { Doctor } from '../../../shared/models/doctor.model';
 import { TimeSlot, SlotStatus, SLOT_STATUS_LABEL, SLOT_STATUS_CLASS } from '../../../shared/models/time-slot.model';
 
+import { AuthService } from '../../../core/auth/auth.service';
+
 @Component({
   selector: 'app-admin-timeslots',
   standalone: true,
@@ -27,6 +29,20 @@ export class TimeslotsComponent implements OnInit {
   statusFilter           = '';
   loading                = false;
 
+  private auth = inject(AuthService);
+  private myAdminId = '';
+
+  /** False only when the chosen doctor belongs to a different admin. */
+  get canManage(): boolean {
+    const doctor = this.doctors.find((d) => d.publicId === this.selectedDoctorPublicId);
+    return !doctor || doctor.assignedAdminPublicId === this.myAdminId;
+  }
+
+  get ownerName(): string {
+    const doctor = this.doctors.find((d) => d.publicId === this.selectedDoctorPublicId);
+    return doctor?.assignedAdminName || 'another admin';
+  }
+
   slotToDelete: { publicId: string; label: string } | null = null;
 
   // Drive dropdown from model constants — no duplication
@@ -38,6 +54,10 @@ export class TimeslotsComponent implements OnInit {
   readonly SlotStatus = SlotStatus;
 
   ngOnInit(): void {
+    this.service.getMyAdminPublicId(this.auth.currentUser()?.email ?? '').subscribe({
+      next: (id) => { this.myAdminId = id; },
+    });
+
     // Load first page of doctors for the selector
     this.service.getDoctors(1, 100).subscribe({
       next: (res) => { this.doctors = res.items; },

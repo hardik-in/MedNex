@@ -1,0 +1,1096 @@
+diff --git a/MedNex_Backend.API/DTOs/Doctor/CreateDoctorDto.cs b/MedNex_Backend.API/DTOs/Doctor/CreateDoctorDto.cs
+index 90f883f..cbdd68d 100644
+--- a/MedNex_Backend.API/DTOs/Doctor/CreateDoctorDto.cs
++++ b/MedNex_Backend.API/DTOs/Doctor/CreateDoctorDto.cs
+@@ -28,9 +28,9 @@ namespace MedNex_Backend.API.DTOs.Doctor
+         public string Password { get; set; }
+ 
+         [Required]
+-        [MaxLength(20)]
++        [MaxLength(15)] // the database column is 15 characters
+         [RegularExpression(
+-            @"^\+[1-9]\d{6,14}$",
++            @"^\+(91[6-9]\d{9}|(?!91)[1-9]\d{6,13})$",
+             ErrorMessage = "Enter a valid international phone number including country code (e.g. +919876543210)."
+         )]
+         public string PhoneNumber { get; set; }
+diff --git a/MedNex_Backend.API/DTOs/Doctor/UpdateDoctorDto.cs b/MedNex_Backend.API/DTOs/Doctor/UpdateDoctorDto.cs
+index 28e2cd7..e67a122 100644
+--- a/MedNex_Backend.API/DTOs/Doctor/UpdateDoctorDto.cs
++++ b/MedNex_Backend.API/DTOs/Doctor/UpdateDoctorDto.cs
+@@ -5,6 +5,8 @@ namespace MedNex_Backend.API.DTOs.Doctor
+     public class UpdateDoctorDto
+     {
+         [MaxLength(15)]
++        [RegularExpression(@"^\+(91[6-9]\d{9}|(?!91)[1-9]\d{6,13})$",
++            ErrorMessage = "Enter a valid phone number with country code, e.g. +919876543210.")]
+         public string PhoneNumber { get; set; }
+ 
+         [MaxLength(100)]
+diff --git a/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.css b/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.css
+index 1d51b7d..b13addc 100644
+--- a/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.css
++++ b/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.css
+@@ -91,7 +91,6 @@
+   background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius);
+-  overflow: hidden;
+   box-shadow: 0 1px 4px rgba(26, 43, 74, 0.06);
+ }
+ 
+@@ -247,6 +246,7 @@
+   padding: 20px 32px;
+   background: var(--surface-2);
+   border-top: 1px solid var(--border-soft);
++  border-radius: 0 0 var(--radius) var(--radius);
+ }
+ 
+ .btn-cancel {
+@@ -374,8 +374,7 @@
+ /* ── Error state on inputs ───────────────────────── */
+ input.input-error,
+ select.input-error,
+-textarea.input-error,
+-.phone-row.input-error {
++textarea.input-error {
+   border-color: var(--danger) !important;
+   box-shadow: 0 0 0 3px var(--danger-soft);
+ }
+@@ -384,79 +383,3 @@ textarea.input-error,
+   border-color: var(--danger) !important;
+   box-shadow: 0 0 0 3px var(--danger-soft);
+ }
+-
+-/* ── Phone Row ───────────────────────────────────── */
+-.phone-row {
+-  display: flex;
+-  border: 1px solid var(--border);
+-  border-radius: var(--radius-sm);
+-  overflow: hidden; /* back on — needed for even corners */
+-  transition: border-color 0.2s, box-shadow 0.2s;
+-}
+-
+-.phone-row:focus-within {
+-  border-color: var(--accent);
+-  box-shadow: 0 0 0 3px var(--accent-glow);
+-}
+-
+-.phone-row.input-error {
+-  border-color: var(--danger) !important;
+-  box-shadow: 0 0 0 3px var(--danger-soft) !important;
+-}
+-
+-.country-code-select {
+-  width: 72px !important;
+-  flex-shrink: 0 !important;
+-  border: none !important;
+-  border-right: 1px solid var(--border) !important;
+-  border-radius: 0 !important;
+-  background: var(--surface-2) !important;
+-  padding: 0 8px !important;
+-  font-size: 13px;
+-  cursor: pointer;
+-  outline: none;
+-  box-shadow: none !important;
+-  color: var(--text-1);
+-  /* remove the default select arrow to save space */
+-  background-image: none !important;
+-  text-align: center;
+-}
+-
+-.input-group .phone-row .phone-input {
+-  flex: 1 1 0% !important;
+-  width: 0 !important;
+-  min-width: 0;
+-  border: none !important;
+-  border-radius: 0 !important;
+-  background: var(--bg) !important;
+-  box-shadow: none !important;
+-  outline: none;
+-  padding: 11px 14px;
+-  color: var(--text-1);
+-  font-family: "DM Sans", sans-serif;
+-  font-size: 14px;
+-}
+-
+-.input-group .phone-row .phone-input::placeholder {
+-  color: var(--text-3);
+-}
+-
+-/* ── Dark ────────────────────────────────────────── */
+-:host-context(body.dark) .phone-row {
+-  border-color: #252d40;
+-}
+-
+-:host-context(body.dark) .phone-row:focus-within {
+-  border-color: #4f7ef8;
+-}
+-
+-:host-context(body.dark) .country-code-select {
+-  background: #161b27 !important;
+-  border-right-color: #252d40 !important;
+-  color: #e2e8f4;
+-}
+-
+-:host-context(body.dark) .input-group .phone-row .phone-input {
+-  background: #111520 !important;
+-  color: #e2e8f4;
+-}
+diff --git a/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.html b/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.html
+index ae9588f..7baf4ec 100644
+--- a/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.html
++++ b/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.html
+@@ -59,29 +59,25 @@
+ 
+         <div class="input-group">
+           <label for="d-phone">Phone Number <span class="required-star">*</span></label>
+-          <div class="phone-row" [class.input-error]="f['phoneNumber'].invalid && (f['phoneNumber'].touched || submitted)">
+-            <select formControlName="countryCode" class="country-code-select" aria-label="Country code">
+-              @for (c of countryCodes; track c.code) {
+-                <option [value]="c.code">{{ c.label }}</option>
+-              }
+-            </select>
+-            <input id="d-phone" type="tel" formControlName="phoneNumber"
+-              placeholder="9876543210" class="phone-input" aria-label="Phone number"/>
+-          </div>
++          <app-phone-input inputId="d-phone" formControlName="phoneNumber" [invalid]="f['phoneNumber'].invalid && (f['phoneNumber'].touched || submitted)" />
+           @if (f['phoneNumber'].invalid && (f['phoneNumber'].touched || submitted)) {
+             <div class="field-error">
+               @if (f['phoneNumber'].errors?.['required']) { <span>Phone number is required.</span> }
+-              @if (f['phoneNumber'].errors?.['pattern']) { <span>Enter 6–14 digits, no spaces or dashes.</span> }
++              @if (f['phoneNumber'].errors?.['phone']; as message) { <span>{{ message }}</span> }
+             </div>
+           }
+         </div>
+ 
+         <div class="input-group">
+           <label for="d-dob">Date of Birth</label>
+-          <input id="d-dob" type="date" formControlName="dateOfBirth"
+-            [class.input-error]="f['dateOfBirth'].invalid && (f['dateOfBirth'].touched || submitted)"/>
+-          @if (f['dateOfBirth'].errors?.['minAge'] && (f['dateOfBirth'].touched || submitted)) {
+-            <div class="field-error"><span>Doctor must be at least 25 years old.</span></div>
++          <app-date-picker inputId="d-dob" formControlName="dateOfBirth" min="1930-01-01" [max]="latestDob"
++            [invalid]="f['dateOfBirth'].invalid && (f['dateOfBirth'].touched || submitted)" />
++          @if (f['dateOfBirth'].invalid && (f['dateOfBirth'].touched || submitted)) {
++            <div class="field-error">
++              @if (f['dateOfBirth'].errors?.['dateFormat']) { <span>Enter the date as DD/MM/YYYY.</span> }
++              @else if (f['dateOfBirth'].errors?.['minAge']) { <span>Doctor must be at least 25 years old.</span> }
++              @else { <span>Year must be 1930 or later.</span> }
++            </div>
+           }
+         </div>
+ 
+@@ -134,33 +130,33 @@
+ 
+         <div class="input-group">
+           <label for="d-spec">Specialization <span class="required-star">*</span></label>
+-          <input id="d-spec" type="text" formControlName="specialization" placeholder="Cardiology"
+-            [class.input-error]="f['specialization'].invalid && (f['specialization'].touched || submitted)"/>
++          <app-search-select inputId="d-spec" formControlName="specialization" [options]="specializations"
++            placeholder="Select specialization" [invalid]="f['specialization'].invalid && (f['specialization'].touched || submitted)" />
+           @if (f['specialization'].invalid && (f['specialization'].touched || submitted)) {
+-            <div class="field-error">
+-              @if (f['specialization'].errors?.['required']) { <span>Specialization is required.</span> }
+-            </div>
++            <div class="field-error"><span>Specialization is required.</span></div>
+           }
+         </div>
+ 
+         <div class="input-group">
+           <label for="d-qual">Qualifications <span class="required-star">*</span></label>
+-          <input id="d-qual" type="text" formControlName="qualifications" placeholder="MBBS, MD"
+-            [class.input-error]="f['qualifications'].invalid && (f['qualifications'].touched || submitted)"/>
++          <app-search-select inputId="d-qual" formControlName="qualifications" [options]="qualificationOptions"
++            [multiple]="true" placeholder="Select qualifications" [invalid]="f['qualifications'].invalid && (f['qualifications'].touched || submitted)" />
+           @if (f['qualifications'].invalid && (f['qualifications'].touched || submitted)) {
+-            <div class="field-error">
+-              @if (f['qualifications'].errors?.['required']) { <span>Qualifications are required.</span> }
+-            </div>
++            <div class="field-error"><span>Qualifications are required.</span></div>
+           }
+         </div>
+ 
+         <!-- careerStartDate replaces yearsOfExperience — matches backend field name -->
+         <div class="input-group">
+           <label for="d-career">Career Start Date <span class="required-star">*</span></label>
+-          <input id="d-career" type="date" formControlName="careerStartDate"
+-            [class.input-error]="f['careerStartDate'].invalid && (f['careerStartDate'].touched || submitted)"/>
++          <app-date-picker inputId="d-career" formControlName="careerStartDate" min="1950-01-01" [max]="today"
++            [invalid]="f['careerStartDate'].invalid && (f['careerStartDate'].touched || submitted)" />
+           @if (f['careerStartDate'].invalid && (f['careerStartDate'].touched || submitted)) {
+-            <div class="field-error"><span>Career start date is required.</span></div>
++            <div class="field-error">
++              @if (f['careerStartDate'].errors?.['dateFormat']) { <span>Enter the date as DD/MM/YYYY.</span> }
++              @else if (f['careerStartDate'].errors?.['dateRange']) { <span>Pick a date between 1950 and today.</span> }
++              @else { <span>Career start date is required.</span> }
++            </div>
+           }
+         </div>
+ 
+diff --git a/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.ts b/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.ts
+index fdc630b..da5456a 100644
+--- a/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.ts
++++ b/MedNex_frontend/src/app/features/admin/create-doctor/create-doctor.component.ts
+@@ -9,10 +9,15 @@ import {
+   minAgeValidator,
+ } from '../../../shared/validators/form.validators';
+ 
++import { PhoneInputComponent } from '../../../shared/phone-input/phone-input.component';
++import { SearchSelectComponent } from '../../../shared/search-select/search-select.component';
++import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
++import { SPECIALIZATIONS, QUALIFICATIONS } from '../../../shared/data/medical-options';
++
+ @Component({
+   selector: 'app-create-doctor',
+   standalone: true,
+-  imports: [ReactiveFormsModule, RouterLink],
++  imports: [ReactiveFormsModule, RouterLink, PhoneInputComponent, SearchSelectComponent, DatePickerComponent],
+   templateUrl: './create-doctor.component.html',
+   styleUrl: './create-doctor.component.css',
+ })
+@@ -28,26 +33,18 @@ export class CreateDoctorComponent {
+   passwordVisible      = false;
+   confirmPasswordVisible = false;
+ 
+-  readonly countryCodes = [
+-    { code: '+91', label: '+91' },
+-    { code: '+1',  label: '+1'  },
+-    { code: '+44', label: '+44' },
+-    { code: '+61', label: '+61' },
+-    { code: '+971',label: '+971'},
+-    { code: '+65', label: '+65' },
+-    { code: '+60', label: '+60' },
+-    { code: '+81', label: '+81' },
+-    { code: '+49', label: '+49' },
+-    { code: '+33', label: '+33' },
+-  ];
++  readonly specializations = SPECIALIZATIONS;
++  readonly qualificationOptions = QUALIFICATIONS;
++  readonly today = toIsoDate(new Date());
++  /** Doctors must be at least 25. */
++  readonly latestDob = toIsoDate(new Date(new Date().getFullYear() - 25, new Date().getMonth(), new Date().getDate()));
+ 
+   form = this.fb.nonNullable.group(
+     {
+       firstName:      ['', [Validators.required, Validators.maxLength(100)]],
+       lastName:       ['', [Validators.required, Validators.maxLength(100)]],
+       email:          ['', [Validators.required, Validators.email, Validators.maxLength(150)]],
+-      countryCode:    ['+91', Validators.required],
+-      phoneNumber:    ['', [Validators.required, Validators.pattern(/^\d{6,14}$/)]],
++      phoneNumber:    ['', Validators.required],
+       licenseNumber:  ['', [Validators.required, Validators.maxLength(50)]],
+       specialization: ['', [Validators.required, Validators.maxLength(100)]],
+       qualifications: ['', [Validators.required, Validators.maxLength(200)]],
+@@ -89,7 +86,7 @@ export class CreateDoctorComponent {
+       lastName:        raw.lastName,
+       email:           raw.email,
+       password:        raw.password,
+-      phoneNumber:     raw.countryCode + raw.phoneNumber,
++      phoneNumber:     raw.phoneNumber,
+       licenseNumber:   raw.licenseNumber,
+       specialization:  raw.specialization,
+       qualifications:  raw.qualifications,
+diff --git a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.css b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.css
+index 779ddab..6411e47 100644
+--- a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.css
++++ b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.css
+@@ -92,7 +92,6 @@
+   background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius);
+-  overflow: hidden;
+   box-shadow: 0 1px 4px rgba(26, 43, 74, 0.06);
+ }
+ 
+@@ -288,6 +287,7 @@
+   padding: 20px 32px;
+   background: var(--surface-2);
+   border-top: 1px solid var(--border-soft);
++  border-radius: 0 0 var(--radius) var(--radius);
+ }
+ 
+ .btn-cancel {
+@@ -685,3 +685,9 @@
+ :host-context(body.dark) .popup-overlay {
+   background: rgba(0, 0, 0, 0.65);
+ }
++
++.field-error {
++  font-size: 11px;
++  font-weight: 500;
++  color: var(--danger);
++}
+diff --git a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html
+index 6b0199d..9b3c504 100644
+--- a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html
++++ b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.html
+@@ -42,7 +42,10 @@
+         </div>
+         <div class="input-group">
+           <label for="ed-phone">Phone Number</label>
+-          <input id="ed-phone" type="text" formControlName="phoneNumber" placeholder="+91XXXXXXXXXX"/>
++          <app-phone-input inputId="ed-phone" formControlName="phoneNumber" [invalid]="form.controls.phoneNumber.invalid && (form.controls.phoneNumber.touched || submitted)" />
++          @if (form.controls.phoneNumber.invalid && (form.controls.phoneNumber.touched || submitted)) {
++            <span class="field-error">{{ form.controls.phoneNumber.errors?.['phone'] ?? 'Phone number is required.' }}</span>
++          }
+         </div>
+         <div class="input-group full-width">
+           <label for="ed-address">Address</label>
+@@ -56,11 +59,19 @@
+       <div class="form-grid">
+         <div class="input-group">
+           <label for="ed-spec">Specialization</label>
+-          <input id="ed-spec" type="text" formControlName="specialization" placeholder="e.g. Cardiologist"/>
++          <app-search-select inputId="ed-spec" formControlName="specialization" [options]="specializations"
++            placeholder="Select specialization"  [invalid]="form.controls.specialization.invalid && (form.controls.specialization.touched || submitted)" />
++          @if (form.controls.specialization.invalid && (form.controls.specialization.touched || submitted)) {
++            <span class="field-error">Specialization is required.</span>
++          }
+         </div>
+         <div class="input-group">
+           <label for="ed-career">Career Start Date</label>
+-          <input id="ed-career" type="date" formControlName="careerStartDate"/>
++          <app-date-picker inputId="ed-career" formControlName="careerStartDate" min="1950-01-01" [max]="today"
++            [invalid]="form.controls.careerStartDate.invalid && (form.controls.careerStartDate.touched || submitted)" />
++          @if (form.controls.careerStartDate.invalid && (form.controls.careerStartDate.touched || submitted)) {
++            <span class="field-error">Enter a date between 1950 and today, as DD/MM/YYYY.</span>
++          }
+         </div>
+         <div class="input-group">
+           <label for="ed-fee">Consultation Fee (₹)</label>
+@@ -68,7 +79,11 @@
+         </div>
+         <div class="input-group full-width">
+           <label for="ed-qual">Qualifications</label>
+-          <input id="ed-qual" type="text" formControlName="qualifications" placeholder="e.g. MBBS, MD, MS"/>
++          <app-search-select inputId="ed-qual" formControlName="qualifications" [options]="qualificationOptions"
++            [multiple]="true" placeholder="Select qualifications"  [invalid]="form.controls.qualifications.invalid && (form.controls.qualifications.touched || submitted)" />
++          @if (form.controls.qualifications.invalid && (form.controls.qualifications.touched || submitted)) {
++            <span class="field-error">Pick at least one qualification.</span>
++          }
+         </div>
+         <div class="input-group full-width">
+           <label for="ed-bio">Bio</label>
+diff --git a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts
+index 921c715..18f0c68 100644
+--- a/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts
++++ b/MedNex_frontend/src/app/features/admin/edit-doctor/edit-doctor.component.ts
+@@ -1,5 +1,5 @@
+ import { Component, OnInit, inject } from '@angular/core';
+-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
++import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
+ import { FormsModule } from '@angular/forms';
+ import { ActivatedRoute, Router } from '@angular/router';
+ import { ToastService } from '../../../core/toast/toast.service';
+@@ -14,10 +14,14 @@ interface AdminOption {
+ }
+ 
+ import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
++import { PhoneInputComponent } from '../../../shared/phone-input/phone-input.component';
++import { SearchSelectComponent } from '../../../shared/search-select/search-select.component';
++import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
++import { SPECIALIZATIONS, QUALIFICATIONS } from '../../../shared/data/medical-options';
+ @Component({
+   selector: 'app-edit-doctor',
+   standalone: true,
+-  imports: [ReactiveFormsModule, FormsModule, ProfilePhotoComponent],
++  imports: [ReactiveFormsModule, FormsModule, ProfilePhotoComponent, PhoneInputComponent, SearchSelectComponent, DatePickerComponent],
+   templateUrl: './edit-doctor.component.html',
+   styleUrl: './edit-doctor.component.css',
+ })
+@@ -40,6 +44,13 @@ export class EditDoctorComponent implements OnInit {
+   showConfirmPopup = false;
+   adminSearch = '';
+ 
++  readonly specializations = SPECIALIZATIONS;
++  readonly qualificationOptions = QUALIFICATIONS;
++  readonly today = toIsoDate(new Date());
++  /** Doctors must be at least 25. */
++  readonly latestDob = toIsoDate(new Date(new Date().getFullYear() - 25, new Date().getMonth(), new Date().getDate()));
++  submitted = false;
++
+   form = this.fb.group({
+     // Read-only display fields — never sent in payload
+     referenceId: [{ value: '', disabled: true }],
+@@ -47,10 +58,10 @@ export class EditDoctorComponent implements OnInit {
+     lastName: [{ value: '', disabled: true }],
+     // Editable fields
+     email: [''],
+-    phoneNumber: [''],
+-    specialization: [''],
++    phoneNumber: ['', Validators.required],
++    specialization: ['', Validators.required],
+     careerStartDate: [''], // replaces yearsOfExperience
+-    qualifications: [''],
++    qualifications: ['', Validators.required],
+     bio: [''],
+     consultationFee: [''],
+     address: [''],
+@@ -130,6 +141,12 @@ export class EditDoctorComponent implements OnInit {
+   }
+ 
+   requestConfirm(): void {
++    this.submitted = true;
++    if (this.form.invalid) {
++      this.form.markAllAsTouched();
++      this.toast.warning('Please fix the highlighted fields.');
++      return;
++    }
+     const current = this.form.getRawValue();
+     const hasChanges =
+       JSON.stringify(current) !== JSON.stringify(this.originalValues);
+diff --git a/MedNex_frontend/src/app/shared/data/medical-options.ts b/MedNex_frontend/src/app/shared/data/medical-options.ts
+new file mode 100644
+index 0000000..8c69338
+--- /dev/null
++++ b/MedNex_frontend/src/app/shared/data/medical-options.ts
+@@ -0,0 +1,17 @@
++export const SPECIALIZATIONS: string[] = [
++  'Anesthesiology', 'Cardiology', 'Dentistry', 'Dermatology', 'Emergency Medicine',
++  'Endocrinology', 'ENT', 'Gastroenterology', 'General Medicine', 'General Surgery',
++  'Gynecology and Obstetrics', 'Nephrology', 'Neurology', 'Oncology', 'Ophthalmology',
++  'Orthopedics', 'Pathology', 'Pediatrics', 'Psychiatry', 'Pulmonology', 'Radiology',
++  'Rheumatology', 'Urology',
++];
++
++export const QUALIFICATIONS: string[] = [
++  'MBBS', 'BDS', 'BAMS', 'BHMS',
++  'MD', 'MD Anesthesiology', 'MD Cardiology', 'MD Dermatology', 'MD General Medicine',
++  'MD Pediatrics', 'MD Psychiatry', 'MD Radiology',
++  'MS', 'MS ENT', 'MS General Surgery', 'MS Gynecology and Obstetrics',
++  'MS Ophthalmology', 'MS Orthopedics',
++  'DM', 'DM Cardiology', 'DM Gastroenterology', 'DM Nephrology', 'DM Neurology',
++  'MCh', 'MCh Urology', 'DNB', 'MDS', 'DCH', 'DGO', 'FRCS', 'MRCP', 'PhD',
++];
+diff --git a/MedNex_frontend/src/app/shared/date-picker/date-picker.component.ts b/MedNex_frontend/src/app/shared/date-picker/date-picker.component.ts
+new file mode 100644
+index 0000000..9ee0a9a
+--- /dev/null
++++ b/MedNex_frontend/src/app/shared/date-picker/date-picker.component.ts
+@@ -0,0 +1,251 @@
++import { Component, ElementRef, HostListener, Input, forwardRef, inject } from '@angular/core';
++import {
++  AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR,
++  ValidationErrors, Validator,
++} from '@angular/forms';
++
++const MONTHS = [
++  'January', 'February', 'March', 'April', 'May', 'June',
++  'July', 'August', 'September', 'October', 'November', 'December',
++];
++
++const pad = (n: number) => String(n).padStart(2, '0');
++/** Local calendar date as yyyy-MM-dd (never goes through UTC, so no off-by-one days). */
++export const toIsoDate = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
++
++function makeDate(year: number, month: number, day: number): Date | null {
++  const d = new Date(year, month - 1, day);
++  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day ? d : null;
++}
++
++/**
++ * Date field: type DD/MM/YYYY, or pick from a calendar with month and year menus.
++ * The form value is yyyy-MM-dd, or ''. Error keys: "dateFormat", "dateRange".
++ */
++@Component({
++  selector: 'app-date-picker',
++  standalone: true,
++  providers: [
++    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DatePickerComponent), multi: true },
++    { provide: NG_VALIDATORS, useExisting: forwardRef(() => DatePickerComponent), multi: true },
++  ],
++  template: `
++    <div class="field" [class.invalid]="invalid">
++      <input type="text" inputmode="numeric" autocomplete="off" placeholder="DD/MM/YYYY" maxlength="10"
++        [id]="inputId" [value]="text" [disabled]="disabled" [attr.aria-invalid]="invalid"
++        (input)="onType($event)" (blur)="onBlur()" />
++      <button type="button" class="opener" aria-label="Open calendar" [attr.aria-expanded]="open"
++        [disabled]="disabled" (click)="toggle()">
++        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
++          stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
++          <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" />
++        </svg>
++      </button>
++    </div>
++
++    @if (open) {
++      <div class="popup" role="dialog" aria-label="Choose a date">
++        <div class="head">
++          <button type="button" class="nav" aria-label="Previous month" [disabled]="!canPrev" (click)="shift(-1)">‹</button>
++          <select aria-label="Month" (change)="setMonth($event)">
++            @for (m of months; track m; let i = $index) {
++              <option [value]="i" [selected]="i === month">{{ m }}</option>
++            }
++          </select>
++          <select aria-label="Year" (change)="setYear($event)">
++            @for (y of years; track y) {
++              <option [value]="y" [selected]="y === year">{{ y }}</option>
++            }
++          </select>
++          <button type="button" class="nav" aria-label="Next month" [disabled]="!canNext" (click)="shift(1)">›</button>
++        </div>
++        <div class="grid">
++          @for (w of weekdays; track w) { <span class="weekday">{{ w }}</span> }
++          @for (blank of blanks; track $index) { <span></span> }
++          @for (day of days; track day.iso) {
++            <button type="button" class="day" [disabled]="day.off" [attr.aria-label]="day.label"
++              [class.selected]="day.iso === value" [class.today]="day.iso === today"
++              (click)="pick(day.iso)">{{ day.n }}</button>
++          }
++        </div>
++      </div>
++    }
++  `,
++  styles: `
++    :host { display: block; position: relative; }
++    .field {
++      display: flex; align-items: center; background: var(--bg);
++      border: 1px solid var(--border); border-radius: var(--radius-sm);
++    }
++    .field:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
++    .field.invalid { border-color: var(--danger); }
++    input {
++      flex: 1; min-width: 0; padding: 11px 14px; border: none; outline: none;
++      background: transparent; color: var(--text-1); font: 14px "DM Sans", sans-serif;
++    }
++    input::placeholder { color: var(--text-3); }
++    button { cursor: pointer; font-family: "DM Sans", sans-serif; }
++    button:disabled { cursor: default; opacity: 0.3; }
++    .opener { display: flex; background: none; border: none; padding: 8px 12px; color: var(--accent); }
++    .popup {
++      position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: 296px; padding: 12px;
++      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
++      box-shadow: 0 12px 32px rgba(10, 20, 40, 0.18);
++    }
++    .head { display: flex; gap: 6px; margin-bottom: 10px; }
++    select {
++      flex: 1; padding: 6px 8px; cursor: pointer; background: var(--surface-2); color: var(--text-1);
++      border: 1px solid var(--border); border-radius: 8px; font: 500 13px "DM Sans", sans-serif;
++    }
++    .nav {
++      width: 32px; background: none; color: var(--text-2); font-size: 18px;
++      border: 1px solid var(--border); border-radius: 8px;
++    }
++    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
++    .weekday { padding: 4px 0; font-size: 11px; font-weight: 600; color: var(--text-2); }
++    .day {
++      height: 34px; background: none; border: 1px solid transparent; border-radius: 8px;
++      color: var(--text-1); font-size: 13px;
++    }
++    .day:hover:not(:disabled) { background: var(--accent-soft); }
++    .day.today { border-color: var(--accent); }
++    .day.selected { background: var(--accent-dark); color: #fff; }
++  `,
++})
++export class DatePickerComponent implements ControlValueAccessor, Validator {
++  @Input() inputId = '';
++  @Input() invalid = false;
++  /** yyyy-MM-dd limits, inclusive. */
++  @Input() min = '1900-01-01';
++  @Input() max = '2100-12-31';
++
++  private host = inject(ElementRef<HTMLElement>);
++
++  readonly months = MONTHS;
++  readonly weekdays = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
++  readonly today = toIsoDate(new Date());
++
++  value = '';
++  text = '';
++  badText = false;
++  disabled = false;
++  open = false;
++  month = 0;
++  year = 2000;
++
++  private onChange: (value: string) => void = () => {};
++  private onTouched: () => void = () => {};
++
++  get years(): number[] {
++    const first = Number(this.min.slice(0, 4));
++    const last = Number(this.max.slice(0, 4));
++    return Array.from({ length: last - first + 1 }, (_, i) => last - i);
++  }
++
++  get blanks(): unknown[] {
++    return Array((new Date(this.year, this.month, 1).getDay() + 6) % 7);
++  }
++
++  get days() {
++    const count = new Date(this.year, this.month + 1, 0).getDate();
++    return Array.from({ length: count }, (_, i) => {
++      const iso = `${this.year}-${pad(this.month + 1)}-${pad(i + 1)}`;
++      return { n: i + 1, iso, off: !this.inRange(iso), label: `${i + 1} ${MONTHS[this.month]} ${this.year}` };
++    });
++  }
++
++  get canPrev(): boolean {
++    return `${this.year}-${pad(this.month + 1)}` > this.min.slice(0, 7);
++  }
++
++  get canNext(): boolean {
++    return `${this.year}-${pad(this.month + 1)}` < this.max.slice(0, 7);
++  }
++
++  writeValue(value: string | null): void {
++    this.value = (value ?? '').slice(0, 10);
++    this.badText = false;
++    this.text = this.value ? this.value.split('-').reverse().join('/') : '';
++  }
++
++  registerOnChange(fn: (value: string) => void): void { this.onChange = fn; }
++  registerOnTouched(fn: () => void): void { this.onTouched = fn; }
++  setDisabledState(disabled: boolean): void { this.disabled = disabled; }
++
++  validate(_: AbstractControl): ValidationErrors | null {
++    if (this.badText) return { dateFormat: true };
++    return this.value && !this.inRange(this.value) ? { dateRange: true } : null;
++  }
++
++  onType(event: Event): void {
++    this.text = (event.target as HTMLInputElement).value;
++    const t = this.text.trim();
++    const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(t);
++    const date = m ? makeDate(+m[3], +m[2], +m[1]) : null;
++    this.badText = !!t && !date;
++    this.value = date ? toIsoDate(date) : '';
++    this.onChange(this.value);
++  }
++
++  onBlur(): void {
++    if (this.value) this.text = this.value.split('-').reverse().join('/');
++    this.onTouched();
++  }
++
++  toggle(): void {
++    if (this.open) {
++      this.open = false;
++      return;
++    }
++    // Start on the chosen date, otherwise on today clamped into the allowed range
++    let start = this.value || this.today;
++    if (start > this.max) start = this.max;
++    if (start < this.min) start = this.min;
++    this.year = Number(start.slice(0, 4));
++    this.month = Number(start.slice(5, 7)) - 1;
++    this.open = true;
++  }
++
++  shift(step: number): void {
++    const d = new Date(this.year, this.month + step, 1);
++    this.year = d.getFullYear();
++    this.month = d.getMonth();
++  }
++
++  setMonth(event: Event): void {
++    this.month = Number((event.target as HTMLSelectElement).value);
++  }
++
++  setYear(event: Event): void {
++    this.year = Number((event.target as HTMLSelectElement).value);
++  }
++
++  pick(iso: string): void {
++    this.writeValue(iso);
++    this.onChange(iso);
++    this.onTouched();
++    this.open = false;
++  }
++
++  @HostListener('document:pointerdown', ['$event.target'])
++  onOutside(target: Node): void {
++    if (this.open && !this.host.nativeElement.contains(target)) {
++      this.open = false;
++      this.onTouched();
++    }
++  }
++
++  @HostListener('focusout', ['$event.relatedTarget'])
++  onFocusOut(next: Node | null): void {
++    if (next && !this.host.nativeElement.contains(next)) this.open = false;
++  }
++
++  @HostListener('keydown.escape')
++  onEscape(): void {
++    this.open = false;
++  }
++
++  private inRange(iso: string): boolean {
++    return iso >= this.min && iso <= this.max;
++  }
++}
+diff --git a/MedNex_frontend/src/app/shared/phone-input/phone-input.component.ts b/MedNex_frontend/src/app/shared/phone-input/phone-input.component.ts
+new file mode 100644
+index 0000000..ee45db4
+--- /dev/null
++++ b/MedNex_frontend/src/app/shared/phone-input/phone-input.component.ts
+@@ -0,0 +1,128 @@
++import { Component, Input, forwardRef } from '@angular/core';
++import {
++  AbstractControl, ControlValueAccessor, NG_VALIDATORS, NG_VALUE_ACCESSOR,
++  ValidationErrors, Validator,
++} from '@angular/forms';
++
++const COUNTRY_CODES = ['+91', '+1', '+44', '+61', '+971', '+65', '+60', '+81', '+49', '+33'];
++/** The database column holds 15 characters, including the "+". */
++const MAX_LENGTH = 15;
++
++/**
++ * Country code + number. The form value is one string, e.g. "+919876543210",
++ * or '' when no number is typed. Validation is built in (error key: "phone").
++ */
++@Component({
++  selector: 'app-phone-input',
++  standalone: true,
++  providers: [
++    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => PhoneInputComponent), multi: true },
++    { provide: NG_VALIDATORS, useExisting: forwardRef(() => PhoneInputComponent), multi: true },
++  ],
++  template: `
++    <div class="row" [class.invalid]="invalid">
++      <select aria-label="Country code" [disabled]="disabled" (change)="setCode($event)" (blur)="onTouched()">
++        @for (c of codes; track c) {
++          <option [value]="c" [selected]="c === code">{{ c || 'Other' }}</option>
++        }
++      </select>
++      <input type="tel" inputmode="numeric" autocomplete="tel-national" [id]="inputId"
++        [value]="number" [disabled]="disabled" [attr.maxlength]="maxDigits"
++        [placeholder]="code === '+91' ? '9876543210' : 'Phone number'"
++        [attr.aria-invalid]="invalid" (input)="setNumber($event)" (blur)="onTouched()" />
++    </div>
++  `,
++  styles: `
++    :host { display: block; }
++    .row {
++      display: flex; overflow: hidden; background: var(--bg);
++      border: 1px solid var(--border); border-radius: var(--radius-sm);
++    }
++    .row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
++    .row.invalid { border-color: var(--danger); }
++    select, input {
++      border: none; outline: none; color: var(--text-1);
++      font: 14px "DM Sans", sans-serif;
++    }
++    select {
++      width: 76px; padding: 0 8px; cursor: pointer; text-align: center;
++      background: var(--surface-2); border-right: 1px solid var(--border);
++    }
++    input { flex: 1; min-width: 0; padding: 11px 14px; background: transparent; }
++    input::placeholder { color: var(--text-3); }
++  `,
++})
++export class PhoneInputComponent implements ControlValueAccessor, Validator {
++  @Input() inputId = '';
++  @Input() invalid = false;
++
++  codes = COUNTRY_CODES;
++  code = '+91';
++  number = '';
++  disabled = false;
++
++  private onChange: (value: string) => void = () => {};
++  onTouched: () => void = () => {};
++
++  get maxDigits(): number {
++    if (this.code === '+91') return 10;
++    // "Other" keeps the "+" and country code inside the number box
++    return this.code ? MAX_LENGTH - this.code.length : MAX_LENGTH;
++  }
++
++  writeValue(value: string | null): void {
++    const full = (value ?? '').replace(/[\s()-]/g, '');
++    const match = [...COUNTRY_CODES]
++      .sort((a, b) => b.length - a.length)
++      .find((c) => full.startsWith(c));
++
++    this.codes = COUNTRY_CODES;
++    if (match) {
++      this.code = match;
++      this.number = full.slice(match.length);
++    } else if (full.startsWith('+')) {
++      // A country code we don't list: keep the whole number editable
++      this.codes = [...COUNTRY_CODES, ''];
++      this.code = '';
++      this.number = full;
++    } else {
++      this.code = '+91';
++      this.number = full;
++    }
++  }
++
++  registerOnChange(fn: (value: string) => void): void { this.onChange = fn; }
++  registerOnTouched(fn: () => void): void { this.onTouched = fn; }
++  setDisabledState(disabled: boolean): void { this.disabled = disabled; }
++
++  setCode(event: Event): void {
++    this.code = (event.target as HTMLSelectElement).value;
++    this.emit();
++  }
++
++  setNumber(event: Event): void {
++    const input = event.target as HTMLInputElement;
++    let cleaned = input.value.replace(/\D/g, '');
++    if (!this.code && input.value.startsWith('+')) cleaned = '+' + cleaned;
++    input.value = cleaned;
++    this.number = cleaned;
++    this.emit();
++  }
++
++  validate(_: AbstractControl): ValidationErrors | null {
++    if (!this.number) return null; // "required" is the form's job
++    if (this.code === '+91') {
++      return /^[6-9]\d{9}$/.test(this.number)
++        ? null
++        : { phone: 'Enter a 10-digit mobile number starting with 6, 7, 8 or 9.' };
++    }
++    const full = this.code + this.number;
++    return /^\+(?!91)[1-9]\d{6,13}$/.test(full)
++      ? null
++      : { phone: 'Enter a valid phone number with its country code.' };
++  }
++
++  private emit(): void {
++    this.onChange(this.number ? this.code + this.number : '');
++  }
++}
+diff --git a/MedNex_frontend/src/app/shared/search-select/search-select.component.ts b/MedNex_frontend/src/app/shared/search-select/search-select.component.ts
+new file mode 100644
+index 0000000..269a4a5
+--- /dev/null
++++ b/MedNex_frontend/src/app/shared/search-select/search-select.component.ts
+@@ -0,0 +1,234 @@
++import { Component, ElementRef, HostListener, Input, ViewChild, forwardRef, inject } from '@angular/core';
++import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
++
++/**
++ * Searchable dropdown over a fixed list.
++ * Single mode: the value is the chosen string.
++ * Multiple mode: the value is a comma-separated string, e.g. "MBBS, MD Cardiology".
++ * Values already saved that are not in the list are kept and stay selectable.
++ */
++@Component({
++  selector: 'app-search-select',
++  standalone: true,
++  providers: [
++    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => SearchSelectComponent), multi: true },
++  ],
++  template: `
++    <div class="box" [class.invalid]="invalid" [class.open]="open" (click)="toggle()">
++      <div class="values">
++        @if (multiple) {
++          @for (v of selected; track v) {
++            <span class="chip">
++              {{ v }}
++              <button type="button" [attr.aria-label]="'Remove ' + v" (click)="remove(v, $event)">×</button>
++            </span>
++          }
++        }
++        <button type="button" #trigger class="trigger" [id]="inputId" [disabled]="disabled"
++          [class.placeholder]="multiple || !selected.length"
++          aria-haspopup="listbox" [attr.aria-expanded]="open">
++          {{ triggerText }}
++        </button>
++      </div>
++      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
++        stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
++        <polyline points="6 9 12 15 18 9" />
++      </svg>
++    </div>
++
++    @if (open) {
++      <div class="panel">
++        <input #search type="text" placeholder="Type to search…" aria-label="Search options"
++          autocomplete="off" [value]="term" (input)="onSearch($event)" (keydown)="onKey($event)" />
++        <ul role="listbox" [attr.aria-multiselectable]="multiple">
++          @for (o of filtered; track o; let i = $index) {
++            <li role="option" [attr.aria-selected]="isSelected(o)"
++              [class.active]="i === active" [class.selected]="isSelected(o)"
++              (mousedown)="$event.preventDefault()" (mouseenter)="active = i" (click)="choose(o)">
++              <span>{{ o }}</span>
++              @if (isSelected(o)) { <span aria-hidden="true">✓</span> }
++            </li>
++          } @empty {
++            <li class="none">No matches</li>
++          }
++        </ul>
++        @if (full) { <p class="note">Character limit reached. Remove one to add another.</p> }
++      </div>
++    }
++  `,
++  styles: `
++    :host { display: block; position: relative; }
++    .box {
++      display: flex; align-items: center; gap: 8px; cursor: pointer;
++      padding: 6px 12px 6px 8px; min-height: 42px; background: var(--bg);
++      border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-3);
++    }
++    .box.open, .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
++    .box.invalid { border-color: var(--danger); }
++    .values { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
++    .trigger {
++      flex: 1; min-width: 80px; text-align: left; background: none; border: none; outline: none;
++      padding: 3px 6px; cursor: pointer; color: var(--text-1); font: 14px "DM Sans", sans-serif;
++    }
++    .trigger.placeholder { color: var(--text-3); }
++    .chip {
++      display: inline-flex; align-items: center; gap: 6px; padding: 3px 6px 3px 10px;
++      border-radius: 999px; background: var(--accent-soft); color: var(--accent);
++      font: 500 13px "DM Sans", sans-serif;
++    }
++    .chip button {
++      background: none; border: none; cursor: pointer; color: inherit;
++      font-size: 16px; line-height: 1; padding: 0 2px;
++    }
++    .panel {
++      position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 6px);
++      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
++      box-shadow: 0 12px 32px rgba(10, 20, 40, 0.18); overflow: hidden;
++    }
++    input {
++      width: 100%; padding: 11px 14px; border: none; border-bottom: 1px solid var(--border);
++      outline: none; background: transparent; color: var(--text-1); font: 14px "DM Sans", sans-serif;
++    }
++    ul { list-style: none; max-height: 220px; overflow-y: auto; padding: 4px; }
++    li {
++      display: flex; justify-content: space-between; gap: 8px; padding: 9px 10px;
++      border-radius: 6px; cursor: pointer; color: var(--text-1); font: 14px "DM Sans", sans-serif;
++    }
++    li.active { background: var(--accent-soft); }
++    li.selected { color: var(--accent); font-weight: 500; }
++    li.none { color: var(--text-3); cursor: default; }
++    .note { padding: 8px 14px; font-size: 12px; color: var(--danger); }
++  `,
++})
++export class SearchSelectComponent implements ControlValueAccessor {
++  @Input() options: string[] = [];
++  @Input() multiple = false;
++  @Input() maxLength = 200;
++  @Input() placeholder = 'Select…';
++  @Input() inputId = '';
++  @Input() invalid = false;
++
++  @ViewChild('search') search?: ElementRef<HTMLInputElement>;
++  @ViewChild('trigger') trigger!: ElementRef<HTMLButtonElement>;
++
++  private host = inject(ElementRef<HTMLElement>);
++
++  selected: string[] = [];
++  private custom: string[] = [];
++  open = false;
++  disabled = false;
++  full = false;
++  term = '';
++  active = 0;
++
++  private onChange: (value: string) => void = () => {};
++  private onTouched: () => void = () => {};
++
++  get triggerText(): string {
++    if (!this.multiple) return this.selected[0] ?? this.placeholder;
++    return this.selected.length ? 'Add more…' : this.placeholder;
++  }
++
++  get filtered(): string[] {
++    const term = this.term.trim().toLowerCase();
++    const all = [...this.options, ...this.custom.filter((c) => !this.options.includes(c))];
++    return term ? all.filter((o) => o.toLowerCase().includes(term)) : all;
++  }
++
++  writeValue(value: string | null): void {
++    const text = (value ?? '').trim();
++    this.selected = !text
++      ? []
++      : this.multiple
++        ? text.split(',').map((v) => v.trim()).filter(Boolean)
++        : [text];
++    this.custom = [...this.selected];
++    this.full = false;
++  }
++
++  registerOnChange(fn: (value: string) => void): void { this.onChange = fn; }
++  registerOnTouched(fn: () => void): void { this.onTouched = fn; }
++  setDisabledState(disabled: boolean): void { this.disabled = disabled; }
++
++  isSelected(option: string): boolean {
++    return this.selected.includes(option);
++  }
++
++  toggle(): void {
++    if (this.disabled) return;
++    if (this.open) return this.close(true);
++    this.open = true;
++    this.term = '';
++    this.full = false;
++    this.active = Math.max(0, this.multiple ? 0 : this.filtered.indexOf(this.selected[0]));
++    setTimeout(() => {
++      this.search?.nativeElement.focus();
++      this.scrollToActive();
++    });
++  }
++
++  close(refocus = false): void {
++    if (!this.open) return;
++    this.open = false;
++    this.onTouched();
++    if (refocus) this.trigger.nativeElement.focus();
++  }
++
++  onSearch(event: Event): void {
++    this.term = (event.target as HTMLInputElement).value;
++    this.active = 0;
++  }
++
++  onKey(event: KeyboardEvent): void {
++    const count = this.filtered.length;
++    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
++      event.preventDefault();
++      const step = event.key === 'ArrowDown' ? 1 : -1;
++      this.active = count ? (this.active + step + count) % count : 0;
++      setTimeout(() => this.scrollToActive());
++    } else if (event.key === 'Enter') {
++      event.preventDefault(); // don't submit the form
++      if (this.filtered[this.active]) this.choose(this.filtered[this.active]);
++    } else if (event.key === 'Escape') {
++      event.preventDefault();
++      this.close(true);
++    }
++  }
++
++  choose(option: string): void {
++    if (!this.multiple) {
++      this.selected = [option];
++      this.onChange(option);
++      this.close(true);
++      return;
++    }
++    if (this.isSelected(option)) return this.remove(option);
++    const next = [...this.selected, option];
++    this.full = next.join(', ').length > this.maxLength;
++    if (this.full) return;
++    this.selected = next;
++    this.onChange(next.join(', '));
++  }
++
++  remove(option: string, event?: Event): void {
++    event?.stopPropagation();
++    this.selected = this.selected.filter((v) => v !== option);
++    this.full = false;
++    this.onChange(this.selected.join(', '));
++    this.onTouched();
++  }
++
++  @HostListener('document:pointerdown', ['$event.target'])
++  onOutside(target: Node): void {
++    if (!this.host.nativeElement.contains(target)) this.close();
++  }
++
++  @HostListener('focusout', ['$event.relatedTarget'])
++  onFocusOut(next: Node | null): void {
++    if (next && !this.host.nativeElement.contains(next)) this.close();
++  }
++
++  private scrollToActive(): void {
++    this.host.nativeElement.querySelector('li.active')?.scrollIntoView({ block: 'nearest' });
++  }
++}

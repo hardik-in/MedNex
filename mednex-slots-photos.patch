@@ -1,0 +1,684 @@
+diff --git a/MedNex_Backend.API/Controllers/TimeSlotsController.cs b/MedNex_Backend.API/Controllers/TimeSlotsController.cs
+index 3c66c28..8a114a9 100644
+--- a/MedNex_Backend.API/Controllers/TimeSlotsController.cs
++++ b/MedNex_Backend.API/Controllers/TimeSlotsController.cs
+@@ -146,6 +146,23 @@ namespace MedNex_Backend.API.Controllers
+             try
+             {
+                 var slot = await _timeSlotService.GetSlotByPublicIdAsync(publicId);
++
++                // Doctors may delete their own slots; admins only those of their assigned doctors.
++                var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
++                if (User.IsInRole("Doctor"))
++                {
++                    var me = await _doctorService.GetDoctorByUserIdAsync(userId);
++                    if (slot.DoctorId != me.InternalId)
++                        return Forbid();
++                }
++                else
++                {
++                    var doctor = await _doctorService.GetDoctorByIdAsync(slot.DoctorId);
++                    var admin = await _adminService.GetAdminByUserIdAsync(userId);
++                    if (doctor.AssignedAdminInternalId != admin.InternalId)
++                        return Forbid();
++                }
++
+                 await _timeSlotService.DeleteSlotAsync(slot.InternalId);
+                 return NoContent();
+             }
+diff --git a/MedNex_frontend/src/app/features/admin/admin.service.ts b/MedNex_frontend/src/app/features/admin/admin.service.ts
+index bffd5d6..bf275cb 100644
+--- a/MedNex_frontend/src/app/features/admin/admin.service.ts
++++ b/MedNex_frontend/src/app/features/admin/admin.service.ts
+@@ -1,6 +1,6 @@
+ import { Injectable, inject } from '@angular/core';
+ import { HttpClient } from '@angular/common/http';
+-import { Observable } from 'rxjs';
++import { Observable, map } from 'rxjs';
+ import { environment } from '../../../environments/environment';
+ import { PagedResult } from '../../shared/models/common.model';
+ import { Doctor, UpdateDoctorPayload } from '../../shared/models/doctor.model';
+@@ -142,6 +142,16 @@ export class AdminService {
+     return this.http.get<unknown[]>(`${this.base}/api/admins`);
+   }
+ 
++  /** publicId of the signed-in admin, matched by email (there is no /admins/me). */
++  getMyAdminPublicId(email: string): Observable<string> {
++    return this.getAdmins().pipe(
++      map((list) => {
++        const admins = list as { publicId: string; email: string }[];
++        return admins.find((a) => a.email.toLowerCase() === email.toLowerCase())?.publicId ?? '';
++      }),
++    );
++  }
++
+   getDashboardStats(): Observable<unknown> {
+     return this.http.get(`${this.base}/api/admins/dashboard`);
+   }
+diff --git a/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.css b/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.css
+index 7fb2280..24b5ebd 100644
+--- a/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.css
++++ b/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.css
+@@ -92,7 +92,6 @@
+   background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius);
+-  overflow: hidden;
+   box-shadow: 0 1px 4px rgba(26, 43, 74, 0.06);
+ }
+ 
+@@ -232,6 +231,7 @@ select.input-error {
+   padding: 20px 32px;
+   background: var(--surface-2);
+   border-top: 1px solid var(--border-soft);
++  border-radius: 0 0 var(--radius) var(--radius);
+ }
+ 
+ .btn-cancel {
+diff --git a/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.html b/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.html
+index 033f682..a852fa8 100644
+--- a/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.html
++++ b/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.html
+@@ -27,9 +27,10 @@
+             <option value="">Select a doctor</option>
+             @for (d of doctors; track d.publicId) {
+               <!-- bind to publicId (string) — not int id -->
+-              <option [value]="d.publicId">
++              <option [value]="d.publicId" [disabled]="!isMine(d)">
+                 {{ d.fullName || (d.firstName + ' ' + d.lastName) }}
+                 {{ d.specialization ? ' — ' + d.specialization : '' }}
++                {{ myAdminId && !isMine(d) ? ' (assigned to ' + (d.assignedAdminName || 'another admin') + ')' : '' }}
+               </option>
+             }
+           </select>
+@@ -40,8 +41,8 @@
+ 
+         <div class="input-group full-width">
+           <label for="ct-date">Date <span class="required-star">*</span></label>
+-          <input id="ct-date" type="date" formControlName="date"
+-            [class.input-error]="f['date'].invalid && (f['date'].touched || submitted)"/>
++          <app-date-picker inputId="ct-date" formControlName="date" [min]="today" max="2030-12-31"
++            [invalid]="f['date'].invalid && (f['date'].touched || submitted)" />
+           @if (f['date'].invalid && (f['date'].touched || submitted)) {
+             <span class="field-error">Please select a date.</span>
+           }
+@@ -56,8 +57,8 @@
+ 
+         <div class="input-group">
+           <label for="ct-start">Start Time <span class="required-star">*</span></label>
+-          <input id="ct-start" type="time" formControlName="startTime"
+-            [class.input-error]="f['startTime'].invalid && (f['startTime'].touched || submitted)"/>
++          <app-time-picker inputId="ct-start" formControlName="startTime"
++            [invalid]="f['startTime'].invalid && (f['startTime'].touched || submitted)" />
+           @if (f['startTime'].invalid && (f['startTime'].touched || submitted)) {
+             <span class="field-error">Please set a start time.</span>
+           }
+@@ -65,8 +66,8 @@
+ 
+         <div class="input-group">
+           <label for="ct-end">End Time <span class="required-star">*</span></label>
+-          <input id="ct-end" type="time" formControlName="endTime"
+-            [class.input-error]="f['endTime'].invalid && (f['endTime'].touched || submitted)"/>
++          <app-time-picker inputId="ct-end" formControlName="endTime" [after]="f['startTime'].value"
++            [invalid]="f['endTime'].invalid && (f['endTime'].touched || submitted)" />
+           @if (f['endTime'].invalid && (f['endTime'].touched || submitted)) {
+             <span class="field-error">Please set an end time.</span>
+           }
+diff --git a/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.ts b/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.ts
+index 525cdde..b62d8e9 100644
+--- a/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.ts
++++ b/MedNex_frontend/src/app/features/admin/create-timeslot/create-timeslot.component.ts
+@@ -6,10 +6,14 @@ import { ToastService } from '../../../core/toast/toast.service';
+ import { Doctor } from '../../../shared/models/doctor.model';
+ import { CreateTimeSlotPayload } from '../../../shared/models/time-slot.model';
+ 
++import { AuthService } from '../../../core/auth/auth.service';
++import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
++import { TimePickerComponent } from '../../../shared/time-picker/time-picker.component';
++
+ @Component({
+   selector: 'app-create-timeslot',
+   standalone: true,
+-  imports: [ReactiveFormsModule],
++  imports: [ReactiveFormsModule, DatePickerComponent, TimePickerComponent],
+   templateUrl: './create-timeslot.component.html',
+   styleUrl: './create-timeslot.component.css',
+ })
+@@ -19,7 +23,11 @@ export class CreateTimeslotComponent implements OnInit {
+   readonly router = inject(Router);
+   private toast   = inject(ToastService);
+ 
++  private auth = inject(AuthService);
++
+   doctors:   Doctor[] = [];
++  myAdminId  = '';
++  readonly today = toIsoDate(new Date());
+   creating   = false;
+   submitted  = false;
+ 
+@@ -35,7 +43,21 @@ export class CreateTimeslotComponent implements OnInit {
+     return this.form.controls;
+   }
+ 
++  isMine(doctor: Doctor): boolean {
++    return !!this.myAdminId && doctor.assignedAdminPublicId === this.myAdminId;
++  }
++
+   ngOnInit(): void {
++    this.service.getMyAdminPublicId(this.auth.currentUser()?.email ?? '').subscribe({
++      next: (id) => { this.myAdminId = id; },
++    });
++
++    // Changing the start time clears an end time that is no longer after it
++    this.form.controls.startTime.valueChanges.subscribe((start) => {
++      const end = this.form.controls.endTime.value;
++      if (start && end && end <= start) this.form.controls.endTime.setValue('');
++    });
++
+     // Load up to 100 doctors for the selector
+     this.service.getDoctors(1, 100).subscribe({
+       next: (res) => { this.doctors = res.items; },
+@@ -56,6 +78,10 @@ export class CreateTimeslotComponent implements OnInit {
+   submit(): void {
+     this.submitted = true;
+     if (this.form.invalid) return;
++    if (this.calculateSlots() === 0) {
++      this.toast.warning('No slot fits in that time range. Pick a later end time.');
++      return;
++    }
+ 
+     this.creating = true;
+     const v = this.form.value;
+@@ -77,9 +103,13 @@ export class CreateTimeslotComponent implements OnInit {
+         this.toast.success('Time slots created successfully.');
+         this.form.reset({ durationMinutes: 30 });
+       },
+-      error: () => {
++      error: (err) => {
+         this.creating = false;
+-        this.toast.error('Failed to create time slots. Please try again.');
++        this.toast.error(
++          err?.status === 403
++            ? 'You can only create slots for doctors assigned to you.'
++            : err?.error?.message || 'Failed to create time slots. Please try again.',
++        );
+       },
+     });
+   }
+diff --git a/MedNex_frontend/src/app/features/admin/doctors/doctors.component.css b/MedNex_frontend/src/app/features/admin/doctors/doctors.component.css
+index 955c4e0..d2a477c 100644
+--- a/MedNex_frontend/src/app/features/admin/doctors/doctors.component.css
++++ b/MedNex_frontend/src/app/features/admin/doctors/doctors.component.css
+@@ -489,3 +489,9 @@ td {
+   min-width: 48px;
+   text-align: center;
+ }
++
++.doctor-cell {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++}
+diff --git a/MedNex_frontend/src/app/features/admin/doctors/doctors.component.html b/MedNex_frontend/src/app/features/admin/doctors/doctors.component.html
+index e9eee33..380b4c4 100644
+--- a/MedNex_frontend/src/app/features/admin/doctors/doctors.component.html
++++ b/MedNex_frontend/src/app/features/admin/doctors/doctors.component.html
+@@ -38,12 +38,15 @@
+               @for (d of doctors; track d.publicId) {
+                 <tr>
+                   <td>
+-                    <a
+-                      [routerLink]="['/admin/doctors', d.publicId]"
+-                      class="doctor-link"
+-                    >
+-                      {{ d.fullName }}
+-                    </a>
++                    <div class="doctor-cell">
++                      <app-profile-photo [path]="'doctor/' + d.publicId" [size]="36" [initials]="initials(d.fullName)" />
++                      <a
++                        [routerLink]="['/admin/doctors', d.publicId]"
++                        class="doctor-link"
++                      >
++                        {{ d.fullName }}
++                      </a>
++                    </div>
+                   </td>
+                   <td class="text-muted">{{ d.email }}</td>
+                   <td class="text-muted">{{ d.phoneNumber || "—" }}</td>
+diff --git a/MedNex_frontend/src/app/features/admin/doctors/doctors.component.ts b/MedNex_frontend/src/app/features/admin/doctors/doctors.component.ts
+index 0e72a19..437e595 100644
+--- a/MedNex_frontend/src/app/features/admin/doctors/doctors.component.ts
++++ b/MedNex_frontend/src/app/features/admin/doctors/doctors.component.ts
+@@ -5,10 +5,12 @@ import { AdminService } from '../admin.service';
+ import { ToastService } from '../../../core/toast/toast.service';
+ import { Doctor } from '../../../shared/models/doctor.model';
+ 
++import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
++
+ @Component({
+   selector: 'app-admin-doctors',
+   standalone: true,
+-  imports: [ RouterModule],
++  imports: [RouterModule, ProfilePhotoComponent],
+   templateUrl: './doctors.component.html',
+   styleUrl: './doctors.component.css',
+ })
+@@ -64,6 +66,10 @@ export class DoctorsComponent implements OnInit {
+     });
+   }
+ 
++  initials(name: string | undefined): string {
++    return (name ?? '').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('');
++  }
++
+   getAdminName(publicId: string | undefined): string {
+     if (!publicId) return '—';
+     return this.adminMap[publicId] ?? '—';
+diff --git a/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.css b/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.css
+index 3fd00a2..79f4c3c 100644
+--- a/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.css
++++ b/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.css
+@@ -572,3 +572,20 @@
+   border-color: #252d40;
+   border-top-color: #4f7ef8;
+ }
++
++.btn-primary:disabled,
++.btn-primary-sm:disabled {
++  opacity: 0.45;
++  cursor: not-allowed;
++}
++
++.notice {
++  margin-bottom: 16px;
++  padding: 11px 16px;
++  font-size: 13px;
++  border: 1px solid var(--border);
++  border-left: 3px solid var(--accent);
++  border-radius: var(--radius-sm);
++  background: var(--surface);
++  color: var(--text-2);
++}
+diff --git a/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.html b/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.html
+index 04813c0..0dd462e 100644
+--- a/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.html
++++ b/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.html
+@@ -4,7 +4,7 @@
+       <span class="page-eyebrow">Admin</span>
+       <h1 class="page-title">Manage Time Slots</h1>
+     </div>
+-    <button class="btn-primary" type="button"
++    <button class="btn-primary" type="button" [disabled]="!canManage"
+       (click)="router.navigate(['/admin/create-timeslot'])">
+       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+@@ -43,6 +43,12 @@
+     </select>
+   </div>
+ 
++  @if (!canManage) {
++    <p class="notice" role="status">
++      This doctor is assigned to {{ ownerName }}. You can view these slots but not create or delete them.
++    </p>
++  }
++
+   @if (loading) {
+     <div class="loading-state" aria-live="polite">
+       <div class="loading-spinner"></div>
+@@ -67,7 +73,7 @@
+             <polyline points="12 6 12 12 16 14"/>
+           </svg>
+           <span>No time slots found for this doctor</span>
+-          <button class="btn-primary-sm" (click)="router.navigate(['/admin/create-timeslot'])">
++          <button class="btn-primary-sm" [disabled]="!canManage" (click)="router.navigate(['/admin/create-timeslot'])">
+             Create Slots
+           </button>
+         </div>
+@@ -104,8 +110,8 @@
+                     <!-- Disable delete on booked slots using enum constant -->
+                     <button class="btn-delete"
+                       (click)="confirmDelete(s)"
+-                      [disabled]="s.status === SlotStatus.Booked"
+-                      [title]="s.status === SlotStatus.Booked ? 'Cannot delete a booked slot' : 'Delete slot'"
++                      [disabled]="s.status === SlotStatus.Booked || !canManage"
++                      [title]="!canManage ? 'Assigned to another admin' : s.status === SlotStatus.Booked ? 'Cannot delete a booked slot' : 'Delete slot'"
+                       aria-label="Delete slot">
+                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+diff --git a/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.ts b/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.ts
+index 0b63be8..3c9a501 100644
+--- a/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.ts
++++ b/MedNex_frontend/src/app/features/admin/timeslots/timeslots.component.ts
+@@ -7,6 +7,8 @@ import { ToastService } from '../../../core/toast/toast.service';
+ import { Doctor } from '../../../shared/models/doctor.model';
+ import { TimeSlot, SlotStatus, SLOT_STATUS_LABEL, SLOT_STATUS_CLASS } from '../../../shared/models/time-slot.model';
+ 
++import { AuthService } from '../../../core/auth/auth.service';
++
+ @Component({
+   selector: 'app-admin-timeslots',
+   standalone: true,
+@@ -27,6 +29,20 @@ export class TimeslotsComponent implements OnInit {
+   statusFilter           = '';
+   loading                = false;
+ 
++  private auth = inject(AuthService);
++  private myAdminId = '';
++
++  /** False only when the chosen doctor belongs to a different admin. */
++  get canManage(): boolean {
++    const doctor = this.doctors.find((d) => d.publicId === this.selectedDoctorPublicId);
++    return !doctor || doctor.assignedAdminPublicId === this.myAdminId;
++  }
++
++  get ownerName(): string {
++    const doctor = this.doctors.find((d) => d.publicId === this.selectedDoctorPublicId);
++    return doctor?.assignedAdminName || 'another admin';
++  }
++
+   slotToDelete: { publicId: string; label: string } | null = null;
+ 
+   // Drive dropdown from model constants — no duplication
+@@ -38,6 +54,10 @@ export class TimeslotsComponent implements OnInit {
+   readonly SlotStatus = SlotStatus;
+ 
+   ngOnInit(): void {
++    this.service.getMyAdminPublicId(this.auth.currentUser()?.email ?? '').subscribe({
++      next: (id) => { this.myAdminId = id; },
++    });
++
+     // Load first page of doctors for the selector
+     this.service.getDoctors(1, 100).subscribe({
+       next: (res) => { this.doctors = res.items; },
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.css b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.css
+index 2525806..99c13a0 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.css
++++ b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.css
+@@ -401,3 +401,7 @@
+ .btn-danger:hover {
+   opacity: 0.8;
+ }
++
++.date-filter {
++  width: 180px;
++}
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html
+index 73630f1..e4a6844 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html
++++ b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.html
+@@ -8,13 +8,8 @@
+   </div>
+ 
+   <div class="toolbar">
+-    <input
+-      class="date-input"
+-      type="date"
+-      [(ngModel)]="dateFilter"
+-      (ngModelChange)="onDateChange()"
+-      aria-label="Filter by date"
+-    />
++    <app-date-picker class="date-filter" min="2024-01-01" max="2030-12-31" aria-label="Filter by date"
++      [(ngModel)]="dateFilter" (ngModelChange)="onDateChange()" />
+ 
+     <select
+       class="filter-select"
+diff --git a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts
+index abaf68c..425a8c1 100644
+--- a/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts
++++ b/MedNex_frontend/src/app/features/doctor/doctor-timeslots/doctor-timeslots.component.ts
+@@ -5,10 +5,12 @@ import { DoctorService } from '../doctor.service';
+ import { ToastService } from '../../../core/toast/toast.service';
+ import { TimeSlot, SlotStatus, SLOT_STATUS_LABEL, SLOT_STATUS_CLASS } from '../../../shared/models/time-slot.model';
+ 
++import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
++
+ @Component({
+   selector: 'app-doctor-timeslots',
+   standalone: true,
+-  imports: [NgClass, FormsModule],
++  imports: [NgClass, FormsModule, DatePickerComponent],
+   templateUrl: './doctor-timeslots.component.html',
+   styleUrl: './doctor-timeslots.component.css',
+ })
+@@ -25,7 +27,7 @@ export class DoctorTimeslotsComponent implements OnInit {
+   statusFilter  = ''; // empty string = all
+   dateFilter    = '';
+   showTodayOnly = true;
+-  readonly today = new Date().toISOString().split('T')[0];
++  readonly today = toIsoDate(new Date()); // local date, not UTC
+ 
+   // Expose enum to template for status comparisons
+   readonly SlotStatus = SlotStatus;
+diff --git a/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.html b/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.html
+index bd0f928..fc4740c 100644
+--- a/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.html
++++ b/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.html
+@@ -16,9 +16,7 @@
+     <div class="layout-grid">
+       <!-- Doctor Card -->
+       <div class="doctor-card">
+-        <div class="doc-avatar" aria-hidden="true">
+-          {{ d.firstName.charAt(0).toUpperCase() }}
+-        </div>
++        <app-profile-photo [path]="'doctor/' + d.publicId" [size]="88" [initials]="d.firstName.charAt(0)" />
+         <div class="doc-details">
+           <div class="detail-row">
+             <span class="detail-label">Experience</span>
+diff --git a/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts b/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts
+index 56706fc..8772670 100644
+--- a/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts
++++ b/MedNex_frontend/src/app/features/patient/book-appointment/book-appointment.component.ts
+@@ -6,10 +6,12 @@ import { ToastService } from '../../../core/toast/toast.service';
+ import { Doctor } from '../../../shared/models/doctor.model';
+ import { TimeSlot } from '../../../shared/models/time-slot.model';
+ 
++import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
++
+ @Component({
+   selector: 'app-book-appointment',
+   standalone: true,
+-  imports: [FormsModule, RouterLink],
++  imports: [FormsModule, RouterLink, ProfilePhotoComponent],
+   templateUrl: './book-appointment.component.html',
+   styleUrl: './book-appointment.component.css',
+ })
+diff --git a/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.html b/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.html
+index c21ae0c..05776d1 100644
+--- a/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.html
++++ b/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.html
+@@ -54,7 +54,7 @@
+         <!-- Route uses publicId (Guid string) — not int id -->
+         <a [routerLink]="['/patient/doctors', doc.publicId]" class="doctor-card">
+           <div class="card-top">
+-            <div class="doc-avatar" aria-hidden="true">{{ getInitial(doc) }}</div>
++            <app-profile-photo [path]="'doctor/' + doc.publicId" [size]="48" [initials]="getInitial(doc)" />
+             <div class="doc-meta">
+               <span class="doc-name">Dr. {{ getDoctorName(doc) }}</span>
+               <span class="doc-spec">{{ doc.specialization || '—' }}</span>
+diff --git a/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.ts b/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.ts
+index 6791967..23433f0 100644
+--- a/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.ts
++++ b/MedNex_frontend/src/app/features/patient/browse-doctors/browse-doctors.component.ts
+@@ -4,10 +4,12 @@ import { FormsModule } from '@angular/forms';
+ import { PatientService } from '../patient.service';
+ import { Doctor } from '../../../shared/models/doctor.model';
+ 
++import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
++
+ @Component({
+   selector: 'app-browse-doctors',
+   standalone: true,
+-  imports: [RouterLink, FormsModule],
++  imports: [RouterLink, FormsModule, ProfilePhotoComponent],
+   templateUrl: './browse-doctors.component.html',
+   styleUrl: './browse-doctors.component.css',
+ })
+diff --git a/MedNex_frontend/src/app/shared/models/doctor.model.ts b/MedNex_frontend/src/app/shared/models/doctor.model.ts
+index 0a32d13..551782b 100644
+--- a/MedNex_frontend/src/app/shared/models/doctor.model.ts
++++ b/MedNex_frontend/src/app/shared/models/doctor.model.ts
+@@ -18,6 +18,7 @@ export interface Doctor {
+   yearsOfExperience?: number; 
+   careerStartDate: string;      // backend field — not yearsOfExperience
+   assignedAdminPublicId?: string;
++  assignedAdminName?: string;
+   createdAt?: string;
+ }
+ 
+diff --git a/MedNex_frontend/src/app/shared/time-picker/time-picker.component.ts b/MedNex_frontend/src/app/shared/time-picker/time-picker.component.ts
+new file mode 100644
+index 0000000..51a0034
+--- /dev/null
++++ b/MedNex_frontend/src/app/shared/time-picker/time-picker.component.ts
+@@ -0,0 +1,151 @@
++import { Component, ElementRef, HostListener, Input, forwardRef, inject } from '@angular/core';
++import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
++
++const STEP_MINUTES = 15;
++
++/** "14:30" -> "2:30 PM" */
++export function formatTime(value: string): string {
++  const [h, m] = value.split(':').map(Number);
++  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
++}
++
++const ALL_TIMES = Array.from({ length: (24 * 60) / STEP_MINUTES }, (_, i) => {
++  const minutes = i * STEP_MINUTES;
++  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
++});
++
++/** Pick a time in 15-minute steps. The form value is "HH:mm" (24-hour), or ''. */
++@Component({
++  selector: 'app-time-picker',
++  standalone: true,
++  providers: [
++    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => TimePickerComponent), multi: true },
++  ],
++  template: `
++    <button type="button" class="field" [id]="inputId" [class.invalid]="invalid" [class.empty]="!value"
++      [disabled]="disabled" aria-haspopup="dialog" [attr.aria-expanded]="open" (click)="toggle()">
++      <span>{{ label }}</span>
++      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
++        stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
++        <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
++      </svg>
++    </button>
++
++    @if (open) {
++      <div class="popup" role="dialog" aria-label="Choose a time">
++        @for (group of groups; track group.name) {
++          <p>{{ group.name }}</p>
++          <div class="grid">
++            @for (t of group.times; track t) {
++              <button type="button" class="time" [class.selected]="t === value" [attr.data-time]="t"
++                (click)="pick(t)">{{ format(t) }}</button>
++            }
++          </div>
++        }
++      </div>
++    }
++  `,
++  styles: `
++    :host { display: block; position: relative; }
++    button { font-family: "DM Sans", sans-serif; cursor: pointer; }
++    .field {
++      display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px;
++      padding: 11px 14px; background: var(--bg); color: var(--text-1); font-size: 14px; text-align: left;
++      border: 1px solid var(--border); border-radius: var(--radius-sm); outline: none;
++    }
++    .field svg { color: var(--accent); }
++    .field:focus-visible, .field[aria-expanded="true"] {
++      border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
++    }
++    .field.empty span { color: var(--text-3); }
++    .field.invalid { border-color: var(--danger); }
++    .popup {
++      position: absolute; z-index: 30; left: 0; top: calc(100% + 6px); width: 100%; min-width: 280px;
++      max-height: 264px; overflow-y: auto; padding: 4px 12px 12px;
++      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
++      box-shadow: 0 12px 32px rgba(10, 20, 40, 0.18);
++    }
++    p { margin: 10px 0 6px; font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-2); }
++    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
++    .time {
++      padding: 8px 0; background: var(--surface-2); color: var(--text-1); font-size: 12px;
++      border: 1px solid var(--border); border-radius: 8px; white-space: nowrap;
++    }
++    .time:hover, .time:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
++    .time.selected { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
++  `,
++})
++export class TimePickerComponent implements ControlValueAccessor {
++  @Input() inputId = '';
++  @Input() invalid = false;
++  @Input() placeholder = 'Select time';
++  /** When set, only times later than this are offered. */
++  @Input() after: string | null | undefined = '';
++
++  private host = inject(ElementRef<HTMLElement>);
++
++  readonly format = formatTime;
++  value = '';
++  open = false;
++  disabled = false;
++
++  private onChange: (value: string) => void = () => {};
++  private onTouched: () => void = () => {};
++
++  get label(): string {
++    return this.value ? formatTime(this.value) : this.placeholder;
++  }
++
++  get groups() {
++    const times = ALL_TIMES.filter((t) => !this.after || t > this.after);
++    return [
++      { name: 'Morning', times: times.filter((t) => t < '12:00') },
++      { name: 'Afternoon', times: times.filter((t) => t >= '12:00' && t < '17:00') },
++      { name: 'Evening and night', times: times.filter((t) => t >= '17:00') },
++    ].filter((g) => g.times.length);
++  }
++
++  writeValue(value: string | null): void { this.value = value ?? ''; }
++  registerOnChange(fn: (value: string) => void): void { this.onChange = fn; }
++  registerOnTouched(fn: () => void): void { this.onTouched = fn; }
++  setDisabledState(disabled: boolean): void { this.disabled = disabled; }
++
++  toggle(): void {
++    if (this.open) return this.close();
++    this.open = true;
++    // Scroll to the chosen time, otherwise to the start of the working day
++    setTimeout(() => {
++      const popup: HTMLElement | null = this.host.nativeElement.querySelector('.popup');
++      const target: HTMLElement | null =
++        popup?.querySelector(`[data-time="${this.value || '08:00'}"]`) ?? null;
++      if (popup && target) popup.scrollTop = target.offsetTop - 40;
++    });
++  }
++
++  close(): void {
++    if (!this.open) return;
++    this.open = false;
++    this.onTouched();
++  }
++
++  pick(time: string): void {
++    this.value = time;
++    this.onChange(time);
++    this.close();
++  }
++
++  @HostListener('document:pointerdown', ['$event.target'])
++  onOutside(target: Node): void {
++    if (!this.host.nativeElement.contains(target)) this.close();
++  }
++
++  @HostListener('focusout', ['$event.relatedTarget'])
++  onFocusOut(next: Node | null): void {
++    if (next && !this.host.nativeElement.contains(next)) this.close();
++  }
++
++  @HostListener('keydown.escape')
++  onEscape(): void {
++    this.close();
++  }
++}

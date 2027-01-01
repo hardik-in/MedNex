@@ -24,7 +24,6 @@ MaxSupportedLangVersion=13.0
 Optimize=false
 OutputType=Exe
 ProjectAssetsFile=<PATH>obj/project.assets.json
-PublishAot=false
 RootNamespace=MedNex_Backend.API
 TargetFramework=net9.0
 TargetFrameworkIdentifier=.NETCoreApp
@@ -68,6 +67,7 @@ Controllers/
  PatientsController.cs
  PhotosController.cs
  PrescriptionsController.cs
+ ReportsController.cs
  TimeSlotsController.cs
 Data/
  ApplicationDbContext.cs
@@ -119,6 +119,8 @@ DTOs/
 Migrations/
  20261128071121_InitialPostgres.cs
  20261128071121_InitialPostgres.Designer.cs
+ 20261227040441_AddUserPhotos.cs
+ 20261227040441_AddUserPhotos.Designer.cs
  ApplicationDbContextModelSnapshot.cs
 Models/
  Entities/
@@ -143,6 +145,7 @@ obj/Debug/net9.0/
  .NETCoreApp,Version=v9.0.AssemblyAttributes.cs
  MedNex_Backend.API.AssemblyInfo.cs
  MedNex_Backend.API.GlobalUsings.g.cs
+Reports/PatientSummaryDocument.cs
 Repositories/
  Implementations/
   AdminRepository.cs
@@ -232,6 +235,7 @@ Microsoft.NETCore.App.Ref/System.Text.RegularExpressions.Generator.dll
  microsoft.identitymodel.tokens/8.2.1/lib/net9.0/Microsoft.IdentityModel.Tokens.dll
  npgsql.entityframeworkcore.postgresql/9.0.4/lib/net8.0/Npgsql.EntityFrameworkCore.PostgreSQL.dll
  npgsql/9.0.3/lib/net8.0/Npgsql.dll
+ questpdf/2025.7.0/lib/net8.0/QuestPDF.dll
  sprache/2.3.1/lib/netstandard2.1/Sprache.dll
  system.identitymodel.tokens.jwt/8.2.1/lib/net9.0/System.IdentityModel.Tokens.Jwt.dll
 
