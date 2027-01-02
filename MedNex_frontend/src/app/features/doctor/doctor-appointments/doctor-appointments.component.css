@@ -456,6 +456,7 @@
 
 /* ── Modal Footer ── */
 .modal-footer {
+  flex-wrap: wrap;
   display: flex;
   gap: 10px;
   padding: 16px 24px;

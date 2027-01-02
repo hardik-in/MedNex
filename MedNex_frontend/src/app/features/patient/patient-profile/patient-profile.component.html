@@ -6,6 +6,9 @@
   (edit)="startEditing()" (cancelled)="cancelEditing()" (saved)="requestSave()"
   (confirmed)="save()" (dismissed)="cancelSave()">
 
+  <app-pdf-button actions path="my-summary" label="Download summary"
+    [filename]="'MedNex-' + (profile?.referenceId ?? 'patient') + '-summary.pdf'" />
+
   <form class="form-card" [formGroup]="form" (ngSubmit)="requestSave()">
     <h3>Contact details</h3>
     <div class="form-grid">

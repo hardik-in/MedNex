@@ -353,3 +353,20 @@
     grid-template-columns: 1fr;
   }
 }
+
+.pdf-action { margin-left: auto; }
+
+.visit-link {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.table-wrap {
+  overflow-x: auto;
+}

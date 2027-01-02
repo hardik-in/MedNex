@@ -27,9 +27,10 @@
             <option value="">Select a doctor</option>
             @for (d of doctors; track d.publicId) {
               <!-- bind to publicId (string) — not int id -->
-              <option [value]="d.publicId">
+              <option [value]="d.publicId" [disabled]="!isMine(d)">
                 {{ d.fullName || (d.firstName + ' ' + d.lastName) }}
                 {{ d.specialization ? ' — ' + d.specialization : '' }}
+                {{ myAdminId && !isMine(d) ? ' (assigned to ' + (d.assignedAdminName || 'another admin') + ')' : '' }}
               </option>
             }
           </select>
@@ -40,8 +41,8 @@
 
         <div class="input-group full-width">
           <label for="ct-date">Date <span class="required-star">*</span></label>
-          <input id="ct-date" type="date" formControlName="date"
-            [class.input-error]="f['date'].invalid && (f['date'].touched || submitted)"/>
+          <app-date-picker inputId="ct-date" formControlName="date" [min]="today" max="2030-12-31"
+            [invalid]="f['date'].invalid && (f['date'].touched || submitted)" />
           @if (f['date'].invalid && (f['date'].touched || submitted)) {
             <span class="field-error">Please select a date.</span>
           }
@@ -56,8 +57,8 @@
 
         <div class="input-group">
           <label for="ct-start">Start Time <span class="required-star">*</span></label>
-          <input id="ct-start" type="time" formControlName="startTime"
-            [class.input-error]="f['startTime'].invalid && (f['startTime'].touched || submitted)"/>
+          <app-time-picker inputId="ct-start" formControlName="startTime"
+            [invalid]="f['startTime'].invalid && (f['startTime'].touched || submitted)" />
           @if (f['startTime'].invalid && (f['startTime'].touched || submitted)) {
             <span class="field-error">Please set a start time.</span>
           }
@@ -65,8 +66,8 @@
 
         <div class="input-group">
           <label for="ct-end">End Time <span class="required-star">*</span></label>
-          <input id="ct-end" type="time" formControlName="endTime"
-            [class.input-error]="f['endTime'].invalid && (f['endTime'].touched || submitted)"/>
+          <app-time-picker inputId="ct-end" formControlName="endTime" [after]="f['startTime'].value"
+            [invalid]="f['endTime'].invalid && (f['endTime'].touched || submitted)" />
           @if (f['endTime'].invalid && (f['endTime'].touched || submitted)) {
             <span class="field-error">Please set an end time.</span>
           }

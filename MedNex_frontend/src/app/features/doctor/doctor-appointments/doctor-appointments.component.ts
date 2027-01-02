@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { DoctorService, AppointmentStatusString } from '../doctor.service';
 import { ToastService } from '../../../core/toast/toast.service';
 
@@ -16,7 +17,7 @@ const STATUS_MAP: Record<string, { label: string; css: string }> = {
 @Component({
   selector: 'app-doctor-appointments',
   standalone: true,
-  imports: [NgClass, FormsModule],
+  imports: [NgClass, FormsModule, RouterLink],
   templateUrl: './doctor-appointments.component.html',
   styleUrl: './doctor-appointments.component.css',
 })
@@ -47,7 +48,7 @@ export class DoctorAppointmentsComponent implements OnInit {
 
   load(): void {
     this.loading = true;
-    this.service.getMyAppointments().subscribe({
+    this.service.getMyAppointments(1, 50).subscribe({
       next: (res: any) => {
         // getMyAppointments() returns PagedResult — read .items
         this.allAppointments = res.items ?? [];

@@ -25,7 +25,7 @@ namespace MedNex_Backend.API.Controllers
         // FIX: Added role restriction — was accessible to ALL authenticated users.
         // A Patient could access any other patient's medical records.
         [HttpGet("{publicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetById(Guid publicId)
         {
             try
@@ -46,7 +46,7 @@ namespace MedNex_Backend.API.Controllers
 
         // GET api/medicalrecords/patient/{patientPublicId}
         [HttpGet("patient/{patientPublicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetByPatient(Guid patientPublicId)
         {
             try
@@ -67,7 +67,7 @@ namespace MedNex_Backend.API.Controllers
 
         // GET api/medicalrecords/doctor/{doctorPublicId}
         [HttpGet("doctor/{doctorPublicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetByDoctor(Guid doctorPublicId)
         {
             try
@@ -84,7 +84,7 @@ namespace MedNex_Backend.API.Controllers
 
         // GET api/medicalrecords/appointment/{appointmentPublicId}
         [HttpGet("appointment/{appointmentPublicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetByAppointment(Guid appointmentPublicId)
         {
             try
@@ -99,57 +99,6 @@ namespace MedNex_Backend.API.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving record for appointment {PublicId}", appointmentPublicId);
-                return StatusCode(500, new { message = "An unexpected error occurred." });
-            }
-        }
-
-        // POST api/medicalrecords
-        [HttpPost]
-        [Authorize(Roles = "Admin,Doctor")]
-        public async Task<IActionResult> Create([FromBody] CreateMedicalRecordDto dto)
-        {
-            try
-            {
-                var record = await _medicalRecordService.CreateMedicalRecordAsync(dto);
-                return CreatedAtAction(nameof(GetById),
-                    new { publicId = record.PublicId }, record);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating medical record");
-                return StatusCode(500, new { message = "An unexpected error occurred." });
-            }
-        }
-
-        // PUT api/medicalrecords/{publicId}
-        // FIX: Changed DTO from CreateMedicalRecordDto to UpdateMedicalRecordDto.
-        // Create DTO has [Required] fields that break partial updates.
-        // Update DTO has all nullable fields — send only what you want to change.
-        [HttpPut("{publicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
-        public async Task<IActionResult> Update(Guid publicId, [FromBody] UpdateMedicalRecordDto dto)
-        {
-            try
-            {
-                var record = await _medicalRecordService.GetMedicalRecordByPublicIdAsync(publicId);
-                var updated = await _medicalRecordService.UpdateMedicalRecordAsync(record.InternalId, dto);
-                return Ok(updated);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating medical record {PublicId}", publicId);
                 return StatusCode(500, new { message = "An unexpected error occurred." });
             }
         }

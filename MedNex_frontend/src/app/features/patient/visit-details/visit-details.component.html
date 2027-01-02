@@ -1,0 +1,60 @@
+<div class="page-wrapper">
+  <a class="back-btn" routerLink="/patient/appointments">‹ My Appointments</a>
+
+  @if (loading) {
+    <div class="state" aria-live="polite">Loading visit…</div>
+  } @else if (error) {
+    <div class="state" role="alert">{{ error }}</div>
+  } @else if (visit) {
+    <span class="eyebrow">Your visit</span>
+    <h1 class="page-title">{{ visit.doctorName }}</h1>
+    <p class="sub">
+      {{ visit.appointmentDate | date: 'dd MMM yyyy' }} at {{ visit.startTime.slice(0, 5) }}
+      · {{ visit.status }}
+      @if (visit.reason) { · {{ visit.reason }} }
+    </p>
+
+    <section class="card">
+      <h2>Medical record</h2>
+      <div class="card-body">
+        @if (visit.record) {
+          @for (row of rows; track row.label) {
+            <div class="item"><span>{{ row.label }}</span><p>{{ row.value }}</p></div>
+          }
+          @if (vitals.length) {
+            <div class="grid">
+              @for (v of vitals; track v.label) {
+                <div class="item"><span>{{ v.label }}</span><p>{{ v.value }}</p></div>
+              }
+            </div>
+          }
+          @if (visit.record.followUpDate) {
+            <div class="item"><span>Follow-up date</span><p>{{ visit.record.followUpDate | date: 'dd MMM yyyy' }}</p></div>
+          }
+        } @else {
+          <p class="empty">Your doctor has not added notes for this visit yet.</p>
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Prescriptions</h2>
+      <div class="card-body">
+        @for (p of visit.prescriptions; track p.publicId) {
+          <div class="rx" [class.stopped]="!p.isActive">
+            <div>
+              <strong>{{ p.medicationName }}</strong> <span>{{ p.dosage }}</span>
+              <small>
+                {{ p.frequency }} · {{ p.durationDays }} days
+                @if (p.instructions) { · {{ p.instructions }} }
+              </small>
+            </div>
+            @if (!p.isActive) { <small>Stopped by your doctor</small> }
+          </div>
+        } @empty {
+          <p class="empty">No prescriptions for this visit.</p>
+        }
+      </div>
+    </section>
+  }
+</div>

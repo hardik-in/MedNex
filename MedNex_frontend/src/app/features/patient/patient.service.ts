@@ -12,6 +12,7 @@ import {
   Appointment,
   CreateAppointmentPayload,
 } from '../../shared/models/appointment.model';
+import { PatientVisit } from '../../shared/models/visit.model';
 import { TimeSlot } from '../../shared/models/time-slot.model';
 
 @Injectable({ providedIn: 'root' })
@@ -43,6 +44,11 @@ export class PatientService {
       JSON.stringify(reason),
       { headers: { 'Content-Type': 'application/json' } },
     );
+  }
+
+  // Read-only: what the doctor recorded for this visit
+  getMyVisit(appointmentId: string): Observable<PatientVisit> {
+    return this.http.get<PatientVisit>(`${this.base}/api/visits/my/${appointmentId}`);
   }
 
   // ── Doctors ───────────────────────────────────────────────────────────

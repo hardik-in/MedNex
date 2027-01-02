@@ -6,12 +6,14 @@ import { AdminService } from '../admin.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { Patient } from '../../../shared/models/patient.model';
 
-const GENDER_MAP: Record<string, string> = { '0': 'Male', '1': 'Female', '2': 'Other' };
+const GENDER_MAP: Record<string, string> = { Male: 'Male', Female: 'Female', Other: 'Other' };
+
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
 
 @Component({
   selector: 'app-patients',
   standalone: true,
-  imports: [NgClass, DatePipe, FormsModule, RouterModule],
+  imports: [ProfilePhotoComponent, NgClass, DatePipe, FormsModule, RouterModule],
   templateUrl: './patients.component.html',
   styleUrl: './patients.component.css',
 })

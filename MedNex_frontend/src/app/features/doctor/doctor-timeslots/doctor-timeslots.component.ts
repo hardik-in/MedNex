@@ -5,10 +5,12 @@ import { DoctorService } from '../doctor.service';
 import { ToastService } from '../../../core/toast/toast.service';
 import { TimeSlot, SlotStatus, SLOT_STATUS_LABEL, SLOT_STATUS_CLASS } from '../../../shared/models/time-slot.model';
 
+import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
+
 @Component({
   selector: 'app-doctor-timeslots',
   standalone: true,
-  imports: [NgClass, FormsModule],
+  imports: [NgClass, FormsModule, DatePickerComponent],
   templateUrl: './doctor-timeslots.component.html',
   styleUrl: './doctor-timeslots.component.css',
 })
@@ -25,7 +27,7 @@ export class DoctorTimeslotsComponent implements OnInit {
   statusFilter  = ''; // empty string = all
   dateFilter    = '';
   showTodayOnly = true;
-  readonly today = new Date().toISOString().split('T')[0];
+  readonly today = toIsoDate(new Date()); // local date, not UTC
 
   // Expose enum to template for status comparisons
   readonly SlotStatus = SlotStatus;

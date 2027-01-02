@@ -592,3 +592,5 @@
 :host-context(body.dark) .record-detail {
   border-top-color: #252d40;
 }
+
+.header-actions { display: flex; gap: 10px; align-items: center; }

@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, OnDestroy, PLATFORM_ID, inject } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Subject, Subscription, filter } from 'rxjs';
@@ -23,6 +23,8 @@ export class ProfilePhotoComponent implements OnChanges, OnDestroy {
   @Input() initials = '';
   @Input() size = 40;
   @Input() editable = false;
+  /** Fires after a photo has been uploaded or removed on the server. */
+  @Output() photoSaved = new EventEmitter<void>();
 
   // Tells other copies on screen (for example the sidebar) to reload.
   private static changed = new Subject<ProfilePhotoComponent>();
@@ -80,6 +82,7 @@ export class ProfilePhotoComponent implements OnChanges, OnDestroy {
         this.busy = false;
         this.setImage(photo);
         ProfilePhotoComponent.changed.next(this);
+        this.photoSaved.emit();
       },
       error: (err) => {
         this.busy = false;
@@ -98,6 +101,7 @@ export class ProfilePhotoComponent implements OnChanges, OnDestroy {
         this.busy = false;
         this.setImage(null);
         ProfilePhotoComponent.changed.next(this);
+        this.photoSaved.emit();
       },
       error: () => {
         this.busy = false;

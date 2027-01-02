@@ -113,7 +113,7 @@
             <tbody>
               @for (appt of upcoming; track appt.publicId) {
                 <tr>
-                  <td class="td-name">Dr. {{ appt.doctorName }}</td>
+                  <td class="td-name">{{ appt.doctorName }}</td>
                   <td>{{ appt.doctorSpecialization || '—' }}</td>
                   <td>{{ formatDate(appt.appointmentDate) }}</td>
                   <td class="td-time">{{ appt.startTime }} – {{ appt.endTime }}</td>
@@ -142,7 +142,7 @@
                 {{ doc.name?.charAt(0)?.toUpperCase() || 'D' }}
               </div>
               <div class="doc-info">
-                <span class="doc-name">Dr. {{ doc.name }}</span>
+                <span class="doc-name">{{ doc.name }}</span>
                 <span class="doc-spec">{{ doc.specialization || '—' }}</span>
               </div>
             </div>

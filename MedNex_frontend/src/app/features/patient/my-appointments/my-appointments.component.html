@@ -69,7 +69,7 @@
         <tbody>
           @for (appt of filtered; track appt.publicId) {
             <tr>
-              <td class="td-name">Dr. {{ appt.doctorName }}</td>
+              <td class="td-name">{{ appt.doctorName }}</td>
               <td>{{ appt.doctorSpecialization || '—' }}</td>
               <td>{{ formatDate(appt.appointmentDate) }}</td>
               <td class="td-time">{{ appt.startTime }} – {{ appt.endTime }}</td>
@@ -80,6 +80,9 @@
                 </span>
               </td>
               <td>
+                @if (appt.status === 'Confirmed' || appt.status === 'Completed') {
+                  <a class="view-link" [routerLink]="['/patient/appointments', appt.publicId]">View visit</a>
+                }
                 @if (canCancel(appt.status)) {
                   <button class="cancel-btn" (click)="requestCancel(appt)" aria-label="Cancel appointment">
                     Cancel
@@ -97,7 +100,7 @@
 <!-- Cancel popup -->
 @if (cancelTarget) {
   <div class="overlay" (click)="closeCancel()" role="dialog" aria-modal="true"
-    [attr.aria-label]="'Cancel appointment with Dr. ' + cancelTarget.doctorName"></div>
+    [attr.aria-label]="'Cancel appointment with ' + cancelTarget.doctorName"></div>
   <div class="popup">
     <div class="popup-header">
       <h3 class="popup-title">Cancel Appointment</h3>
@@ -110,7 +113,7 @@
       </button>
     </div>
     <p class="popup-sub">
-      You are cancelling your appointment with <strong>Dr. {{ cancelTarget.doctorName }}</strong>.
+      You are cancelling your appointment with <strong>{{ cancelTarget.doctorName }}</strong>.
     </p>
     <div class="popup-field">
       <label class="field-label" for="cancel-reason">Reason for cancellation</label>

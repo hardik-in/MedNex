@@ -60,9 +60,8 @@
           @for (p of filtered; track p.patientPublicId) {
             <tr class="clickable-row" (click)="goToDetail(p.patientPublicId)">
               <td class="td-name">
-                <div class="patient-avatar" aria-hidden="true">
-                  {{ p.patientName?.charAt(0).toUpperCase() }}
-                </div>
+                <app-profile-photo [path]="'patient/' + p.patientPublicId" [size]="32"
+                        [initials]="p.patientName?.charAt(0) ?? ''" />
                 {{ p.patientName }}
               </td>
               <td>{{ formatDate(p.lastAppointmentDate) }}</td>

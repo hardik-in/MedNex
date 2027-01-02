@@ -28,9 +28,9 @@ namespace MedNex_Backend.API.DTOs.Doctor
         public string Password { get; set; }
 
         [Required]
-        [MaxLength(20)]
+        [MaxLength(15)] // the database column is 15 characters
         [RegularExpression(
-            @"^\+[1-9]\d{6,14}$",
+            @"^\+(91[6-9]\d{9}|(?!91)[1-9]\d{6,13})$",
             ErrorMessage = "Enter a valid international phone number including country code (e.g. +919876543210)."
         )]
         public string PhoneNumber { get; set; }

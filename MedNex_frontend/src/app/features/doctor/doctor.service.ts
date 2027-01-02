@@ -3,9 +3,10 @@ import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Doctor, UpdateDoctorPayload } from '../../shared/models/doctor.model';
-import { Patient, PatientDetailsResponse } from '../../shared/models/patient.model';
+import { Patient } from '../../shared/models/patient.model';
 import { Appointment } from '../../shared/models/appointment.model';
 import { TimeSlot } from '../../shared/models/time-slot.model';
+import { NewPrescription, Visit, VisitPrescription, VisitRecord } from '../../shared/models/visit.model';
 import { PagedResult } from '../../shared/models/common.model';
 
 // Backend uses JsonStringEnumConverter — status values are strings, not integers.
@@ -47,9 +48,10 @@ export class DoctorService {
 
   // ── Appointments ──────────────────────────────────────────────────────
 
-  getMyAppointments(): Observable<PagedResult<Appointment>> {
+  getMyAppointments(page = 1, pageSize = 10): Observable<PagedResult<Appointment>> {
     return this.http.get<PagedResult<Appointment>>(
       `${this.base}/api/appointments/doctor/my`,
+      { params: { page, pageSize } },
     );
   }
 
@@ -77,10 +79,29 @@ export class DoctorService {
     return this.http.get<Patient[]>(`${this.base}/api/doctors/my/patients`);
   }
 
-  getPatientByPublicId(publicId: string): Observable<PatientDetailsResponse> {
-    return this.http.get<PatientDetailsResponse>(
-      `${this.base}/api/patients/${publicId}`,
-    );
+  // The API returns the patient on its own, without appointments.
+  getPatientByPublicId(publicId: string): Observable<Patient> {
+    return this.http.get<Patient>(`${this.base}/api/patients/${publicId}`);
+  }
+
+  // ── Visit notes and prescriptions ─────────────────────────────────────
+
+  getVisit(appointmentId: string): Observable<Visit> {
+    return this.http.get<Visit>(`${this.base}/api/visits/${appointmentId}`);
+  }
+
+  saveVisitRecord(appointmentId: string, record: VisitRecord): Observable<VisitRecord> {
+    return this.http.put<VisitRecord>(`${this.base}/api/visits/${appointmentId}/record`, record);
+  }
+
+  addPrescription(appointmentId: string, payload: NewPrescription): Observable<VisitPrescription> {
+    return this.http.post<VisitPrescription>(
+      `${this.base}/api/visits/${appointmentId}/prescriptions`, payload);
+  }
+
+  stopPrescription(appointmentId: string, prescriptionId: string): Observable<VisitPrescription> {
+    return this.http.patch<VisitPrescription>(
+      `${this.base}/api/visits/${appointmentId}/prescriptions/${prescriptionId}/stop`, {});
   }
 
   // ── TimeSlots ─────────────────────────────────────────────────────────
