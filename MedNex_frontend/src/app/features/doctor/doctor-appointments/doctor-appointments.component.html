@@ -164,9 +164,13 @@
         }
       </div>
 
-      @if (hasActions(selected.status) || showCancelForm) {
+      @if (hasActions(selected.status) || showCancelForm || selected.status === 'Completed') {
         <div class="modal-footer">
           @if (!showCancelForm) {
+            @if (selected.status === 'Confirmed' || selected.status === 'Completed') {
+              <a class="btn btn-accent" style="text-decoration: none"
+                [routerLink]="['/doctor/visits', selected.publicId]">Notes &amp; Prescriptions</a>
+            }
             @if (canConfirm(selected.status)) {
               <button class="btn btn-success" [disabled]="actionLoading"
                 (click)="updateStatus('Confirmed')">Confirm</button>

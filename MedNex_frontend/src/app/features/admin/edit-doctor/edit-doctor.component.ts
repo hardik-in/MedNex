@@ -1,5 +1,5 @@
 import { Component, OnInit, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder } from '@angular/forms';
+import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastService } from '../../../core/toast/toast.service';
@@ -14,10 +14,14 @@ interface AdminOption {
 }
 
 import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+import { PhoneInputComponent } from '../../../shared/phone-input/phone-input.component';
+import { SearchSelectComponent } from '../../../shared/search-select/search-select.component';
+import { DatePickerComponent, toIsoDate } from '../../../shared/date-picker/date-picker.component';
+import { SPECIALIZATIONS, QUALIFICATIONS } from '../../../shared/data/medical-options';
 @Component({
   selector: 'app-edit-doctor',
   standalone: true,
-  imports: [ReactiveFormsModule, FormsModule, ProfilePhotoComponent],
+  imports: [ReactiveFormsModule, FormsModule, ProfilePhotoComponent, PhoneInputComponent, SearchSelectComponent, DatePickerComponent],
   templateUrl: './edit-doctor.component.html',
   styleUrl: './edit-doctor.component.css',
 })
@@ -36,8 +40,16 @@ export class EditDoctorComponent implements OnInit {
   filteredAdmins: AdminOption[] = [];
   selectedAdmin: AdminOption | null = null;
   showAdminPopup = false;
+  photoChanged = false;
   showConfirmPopup = false;
   adminSearch = '';
+
+  readonly specializations = SPECIALIZATIONS;
+  readonly qualificationOptions = QUALIFICATIONS;
+  readonly today = toIsoDate(new Date());
+  /** Doctors must be at least 25. */
+  readonly latestDob = toIsoDate(new Date(new Date().getFullYear() - 25, new Date().getMonth(), new Date().getDate()));
+  submitted = false;
 
   form = this.fb.group({
     // Read-only display fields — never sent in payload
@@ -46,10 +58,10 @@ export class EditDoctorComponent implements OnInit {
     lastName: [{ value: '', disabled: true }],
     // Editable fields
     email: [''],
-    phoneNumber: [''],
-    specialization: [''],
+    phoneNumber: ['', Validators.required],
+    specialization: ['', Validators.required],
     careerStartDate: [''], // replaces yearsOfExperience
-    qualifications: [''],
+    qualifications: ['', Validators.required],
     bio: [''],
     consultationFee: [''],
     address: [''],
@@ -129,11 +141,22 @@ export class EditDoctorComponent implements OnInit {
   }
 
   requestConfirm(): void {
+    this.submitted = true;
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      this.toast.warning('Please fix the highlighted fields.');
+      return;
+    }
     const current = this.form.getRawValue();
     const hasChanges =
       JSON.stringify(current) !== JSON.stringify(this.originalValues);
     if (!hasChanges) {
-      this.toast.warning('No changes were made.');
+      if (this.photoChanged) {
+        this.toast.success('Photo saved.');
+        this.router.navigate(['/admin/doctors', this.publicId]);
+      } else {
+        this.toast.warning('No changes were made.');
+      }
       return;
     }
     this.showConfirmPopup = true;

@@ -30,6 +30,8 @@
           }
         </div>
       </div>
+      <app-pdf-button class="pdf-action" [path]="'patient/' + p.publicId + '/summary'"
+        label="Download summary" [filename]="'MedNex-' + p.referenceId + '-summary.pdf'" />
     </div>
 
     <div class="detail-grid">
@@ -105,7 +107,8 @@
                 <th>Time</th>
                 <th>Status</th>
                 <th>Reason</th>
-                <th>Notes</th>
+                <th>Booking note</th>
+                <th>Visit</th>
               </tr>
             </thead>
             <tbody>
@@ -120,6 +123,13 @@
                   </td>
                   <td class="td-text">{{ appt.reason || '—' }}</td>
                   <td class="td-text">{{ appt.notes || '—' }}</td>
+                  <td>
+                    @if (appt.status === 'Confirmed' || appt.status === 'Completed') {
+                      <a class="visit-link" [routerLink]="['/doctor/visits', appt.publicId]">Notes &amp; Rx</a>
+                    } @else {
+                      —
+                    }
+                  </td>
                 </tr>
               }
             </tbody>

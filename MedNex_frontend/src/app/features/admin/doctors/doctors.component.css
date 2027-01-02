@@ -489,3 +489,9 @@ td {
   min-width: 48px;
   text-align: center;
 }
+
+.doctor-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}

@@ -9,6 +9,9 @@
       Back
     </button>
     @if (patient) {
+      <div class="header-actions">
+      <app-pdf-button [path]="'patient/' + patient.publicId + '/summary'" label="Download summary"
+        [filename]="'MedNex-' + patient.referenceId + '-summary.pdf'" />
       <button class="btn-edit" type="button"
         (click)="router.navigate(['/admin/patients/edit', patient.publicId])">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -18,6 +21,7 @@
         </svg>
         Edit Patient
       </button>
+      </div>
     }
   </div>
 

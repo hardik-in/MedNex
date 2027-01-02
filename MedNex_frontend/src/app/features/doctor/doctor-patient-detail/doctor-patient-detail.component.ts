@@ -1,7 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { NgClass, DatePipe } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { EMPTY, Observable, expand, forkJoin, reduce } from 'rxjs';
 import { DoctorService } from '../doctor.service';
+import { Appointment } from '../../../shared/models/appointment.model';
 import { Patient } from '../../../shared/models/patient.model';
 
 // Doctor flow — backend uses string status values
@@ -13,13 +15,14 @@ const STATUS_MAP: Record<string, { label: string; css: string }> = {
   NoShow:    { label: 'No Show',   css: 'status-noshow'    },
 };
 
-const GENDER_MAP: Record<string, string> = { '0': 'Male', '1': 'Female', '2': 'Other' };
+const GENDER_MAP: Record<string, string> = { Male: 'Male', Female: 'Female', Other: 'Other' };
 
 import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+import { PdfButtonComponent } from '../../../shared/pdf-button/pdf-button.component';
 @Component({
   selector: 'app-doctor-patient-detail',
   standalone: true,
-  imports: [NgClass, DatePipe, ProfilePhotoComponent],
+  imports: [RouterLink, NgClass, DatePipe, ProfilePhotoComponent, PdfButtonComponent],
   templateUrl: './doctor-patient-detail.component.html',
   styleUrl: './doctor-patient-detail.component.css',
 })
@@ -39,16 +42,19 @@ export class DoctorPatientDetailComponent implements OnInit {
     // Route param is publicId (Guid string) — never parse as Number
     const publicId = this.route.snapshot.paramMap.get('publicId') ?? '';
 
-    // getPatientByPublicId returns PatientDetailsResponse which includes
-    // patient + appointments already — no forkJoin needed
-    this.service.getPatientByPublicId(publicId).subscribe({
-      next: (res) => {
-        this.patient      = res.patient;
-        this.appointments = [...(res.appointments ?? [])].sort(
-          (a, b) =>
-            new Date(b.appointmentDate).getTime() -
-            new Date(a.appointmentDate).getTime(),
-        );
+    forkJoin({
+      patient: this.service.getPatientByPublicId(publicId),
+      appointments: this.allMyAppointments(),
+    }).subscribe({
+      next: ({ patient, appointments }) => {
+        this.patient      = patient;
+        this.appointments = appointments
+          .filter((a) => a.patientPublicId === publicId)
+          .sort(
+            (a, b) =>
+              new Date(b.appointmentDate).getTime() -
+              new Date(a.appointmentDate).getTime(),
+          );
         this.loading = false;
       },
       error: () => {
@@ -58,6 +64,15 @@ export class DoctorPatientDetailComponent implements OnInit {
     });
   }
   
+  // The API caps a page at 50, so follow the pages to get the full history.
+  private allMyAppointments(): Observable<Appointment[]> {
+    const page = (n: number) => this.service.getMyAppointments(n, 50);
+    return page(1).pipe(
+      expand((r) => (r.page * r.pageSize < r.totalCount ? page(r.page + 1) : EMPTY)),
+      reduce((all, r) => all.concat(r.items), [] as Appointment[]),
+    );
+  }
+
   goBack(): void {
     this.router.navigate(['/doctor/patients']);
   }

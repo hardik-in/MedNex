@@ -54,7 +54,7 @@
         <!-- Route uses publicId (Guid string) — not int id -->
         <a [routerLink]="['/patient/doctors', doc.publicId]" class="doctor-card">
           <div class="card-top">
-            <div class="doc-avatar" aria-hidden="true">{{ getInitial(doc) }}</div>
+            <app-profile-photo [path]="'doctor/' + doc.publicId" [size]="48" [initials]="getInitial(doc)" />
             <div class="doc-meta">
               <span class="doc-name">Dr. {{ getDoctorName(doc) }}</span>
               <span class="doc-spec">{{ doc.specialization || '—' }}</span>

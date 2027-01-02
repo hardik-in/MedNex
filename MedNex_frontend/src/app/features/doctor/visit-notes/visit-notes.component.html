@@ -1,0 +1,153 @@
+<div class="page-wrapper">
+  <button type="button" class="back-btn" (click)="goBack()">‹ Back</button>
+
+  @if (loading) {
+    <div class="state" aria-live="polite">Loading visit…</div>
+  } @else if (error) {
+    <div class="state" role="alert">{{ error }}</div>
+  } @else if (visit) {
+    <span class="eyebrow">Visit notes</span>
+    <h1 class="page-title">{{ visit.patientName }}</h1>
+    <p class="sub">
+      {{ visit.appointmentDate | date: 'dd MMM yyyy' }} at {{ visit.startTime.slice(0, 5) }}
+      · {{ visit.status }}
+      @if (visit.reason) { · {{ visit.reason }} }
+    </p>
+
+    @if (visit.allergies) {
+      <p class="banner allergy" role="alert"><strong>Allergies:</strong> {{ visit.allergies }}</p>
+    }
+    @if (!visit.canWrite) {
+      <p class="banner">Notes can be added once the appointment is confirmed or completed.</p>
+    }
+
+    <form class="card" [formGroup]="record" (ngSubmit)="saveRecord()">
+      <h2>Medical record</h2>
+      <div class="card-body">
+        <div class="field">
+          <label for="v-diagnosis">Diagnosis *</label>
+          <input id="v-diagnosis" formControlName="diagnosis" maxlength="500" [class.invalid]="invalid('diagnosis')" />
+          @if (invalid('diagnosis')) { <span class="error">Diagnosis is required.</span> }
+        </div>
+        <div class="field">
+          <label for="v-symptoms">Symptoms</label>
+          <textarea id="v-symptoms" formControlName="symptoms" rows="2" maxlength="2000" placeholder=""></textarea>
+        </div>
+        <div class="field">
+          <label for="v-treatment">Treatment</label>
+          <textarea id="v-treatment" formControlName="treatment" rows="2" maxlength="2000" placeholder=""></textarea>
+        </div>
+        <div class="grid">
+          <div class="field">
+            <label for="v-bloodPressureSystolic">BP upper (mmHg)</label>
+            <input id="v-bloodPressureSystolic" type="number" formControlName="bloodPressureSystolic" [class.invalid]="invalid('bloodPressureSystolic')" />
+            @if (invalid('bloodPressureSystolic')) { <span class="error">50 to 300</span> }
+          </div>
+          <div class="field">
+            <label for="v-bloodPressureDiastolic">BP lower (mmHg)</label>
+            <input id="v-bloodPressureDiastolic" type="number" formControlName="bloodPressureDiastolic" [class.invalid]="invalid('bloodPressureDiastolic')" />
+            @if (invalid('bloodPressureDiastolic')) { <span class="error">30 to 200</span> }
+          </div>
+          <div class="field">
+            <label for="v-heartRate">Heart rate (bpm)</label>
+            <input id="v-heartRate" type="number" formControlName="heartRate" [class.invalid]="invalid('heartRate')" />
+            @if (invalid('heartRate')) { <span class="error">20 to 300</span> }
+          </div>
+          <div class="field">
+            <label for="v-temperature">Temperature (°F)</label>
+            <input id="v-temperature" type="number" formControlName="temperature" [class.invalid]="invalid('temperature')" />
+            @if (invalid('temperature')) { <span class="error">85 to 115</span> }
+          </div>
+          <div class="field">
+            <label for="v-weight">Weight (kg)</label>
+            <input id="v-weight" type="number" formControlName="weight" [class.invalid]="invalid('weight')" />
+            @if (invalid('weight')) { <span class="error">0.5 to 400</span> }
+          </div>
+          <div class="field">
+            <label for="v-height">Height (cm)</label>
+            <input id="v-height" type="number" formControlName="height" [class.invalid]="invalid('height')" />
+            @if (invalid('height')) { <span class="error">30 to 250</span> }
+          </div>
+        </div>
+        <div class="field">
+          <label for="v-labTestResults">Lab test results</label>
+          <textarea id="v-labTestResults" formControlName="labTestResults" rows="2" maxlength="1000" placeholder=""></textarea>
+        </div>
+        <div class="field">
+          <label for="v-recommendations">Advice to patient</label>
+          <textarea id="v-recommendations" formControlName="recommendations" rows="2" maxlength="1000" placeholder=""></textarea>
+        </div>
+        <div class="field short">
+          <label for="v-followUp">Follow-up date</label>
+          <app-date-picker inputId="v-followUp" formControlName="followUpDate" min="2020-01-01" max="2030-12-31" />
+        </div>
+        <div class="field">
+          <label for="v-doctorNotes">Private doctor notes</label>
+          <textarea id="v-doctorNotes" formControlName="doctorNotes" rows="3" maxlength="3000" placeholder="Not included in the patient’s download"></textarea>
+        </div>
+      </div>
+      @if (visit.canWrite) {
+        <div class="card-actions">
+          <button class="btn" type="submit" [disabled]="savingRecord">
+            {{ savingRecord ? 'Saving…' : visit.record ? 'Update notes' : 'Save notes' }}
+          </button>
+        </div>
+      }
+    </form>
+
+    <section class="card">
+      <h2>Prescriptions</h2>
+      <div class="card-body">
+        @for (p of visit.prescriptions; track p.publicId) {
+          <div class="rx" [class.stopped]="!p.isActive">
+            <div>
+              <strong>{{ p.medicationName }}</strong> <span>{{ p.dosage }}</span>
+              <small>
+                {{ p.frequency }} · {{ p.durationDays }} days
+                @if (p.instructions) { · {{ p.instructions }} }
+              </small>
+            </div>
+            @if (p.isActive) {
+              <button type="button" class="link danger" (click)="stop(p)">Stop</button>
+            } @else {
+              <small>Stopped</small>
+            }
+          </div>
+        } @empty {
+          <p class="empty">No prescriptions for this visit yet.</p>
+        }
+
+        @if (visit.canWrite) {
+          <form class="rx-form" [formGroup]="rx" (ngSubmit)="addPrescription()">
+            <div class="grid">
+              <div class="field">
+                <label for="rx-name">Medicine *</label>
+                <input id="rx-name" formControlName="medicationName" maxlength="200" [class.invalid]="rxInvalid('medicationName')" />
+              </div>
+              <div class="field">
+                <label for="rx-dose">Dosage *</label>
+                <input id="rx-dose" formControlName="dosage" maxlength="100" placeholder="500 mg" [class.invalid]="rxInvalid('dosage')" />
+              </div>
+              <div class="field">
+                <label for="rx-freq">How often *</label>
+                <select id="rx-freq" formControlName="frequency" [class.invalid]="rxInvalid('frequency')">
+                  <option value="">Select</option>
+                  @for (f of frequencies; track f) { <option [value]="f">{{ f }}</option> }
+                </select>
+              </div>
+              <div class="field">
+                <label for="rx-days">Days *</label>
+                <input id="rx-days" type="number" formControlName="durationDays" [class.invalid]="rxInvalid('durationDays')" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="rx-how">Instructions</label>
+              <input id="rx-how" formControlName="instructions" maxlength="500" placeholder="After food" />
+            </div>
+            <div><button class="btn" type="submit" [disabled]="addingRx">{{ addingRx ? 'Adding…' : 'Add prescription' }}</button></div>
+          </form>
+        }
+      </div>
+    </section>
+  }
+</div>

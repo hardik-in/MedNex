@@ -17,7 +17,7 @@
 
     <div style="display: flex; justify-content: center; padding-bottom: 20px">
       @if (publicId) {
-        <app-profile-photo [path]="'doctor/' + publicId" [size]="104" [editable]="true" />
+        <app-profile-photo [path]="'doctor/' + publicId" [size]="104" [editable]="true" (photoSaved)="photoChanged = true" />
       }
     </div>
 
@@ -42,7 +42,10 @@
         </div>
         <div class="input-group">
           <label for="ed-phone">Phone Number</label>
-          <input id="ed-phone" type="text" formControlName="phoneNumber" placeholder="+91XXXXXXXXXX"/>
+          <app-phone-input inputId="ed-phone" formControlName="phoneNumber" [invalid]="form.controls.phoneNumber.invalid && (form.controls.phoneNumber.touched || submitted)" />
+          @if (form.controls.phoneNumber.invalid && (form.controls.phoneNumber.touched || submitted)) {
+            <span class="field-error">{{ form.controls.phoneNumber.errors?.['phone'] ?? 'Phone number is required.' }}</span>
+          }
         </div>
         <div class="input-group full-width">
           <label for="ed-address">Address</label>
@@ -56,11 +59,19 @@
       <div class="form-grid">
         <div class="input-group">
           <label for="ed-spec">Specialization</label>
-          <input id="ed-spec" type="text" formControlName="specialization" placeholder="e.g. Cardiologist"/>
+          <app-search-select inputId="ed-spec" formControlName="specialization" [options]="specializations"
+            placeholder="Select specialization"  [invalid]="form.controls.specialization.invalid && (form.controls.specialization.touched || submitted)" />
+          @if (form.controls.specialization.invalid && (form.controls.specialization.touched || submitted)) {
+            <span class="field-error">Specialization is required.</span>
+          }
         </div>
         <div class="input-group">
           <label for="ed-career">Career Start Date</label>
-          <input id="ed-career" type="date" formControlName="careerStartDate"/>
+          <app-date-picker inputId="ed-career" formControlName="careerStartDate" min="1950-01-01" [max]="today"
+            [invalid]="form.controls.careerStartDate.invalid && (form.controls.careerStartDate.touched || submitted)" />
+          @if (form.controls.careerStartDate.invalid && (form.controls.careerStartDate.touched || submitted)) {
+            <span class="field-error">Enter a date between 1950 and today, as DD/MM/YYYY.</span>
+          }
         </div>
         <div class="input-group">
           <label for="ed-fee">Consultation Fee (₹)</label>
@@ -68,7 +79,11 @@
         </div>
         <div class="input-group full-width">
           <label for="ed-qual">Qualifications</label>
-          <input id="ed-qual" type="text" formControlName="qualifications" placeholder="e.g. MBBS, MD, MS"/>
+          <app-search-select inputId="ed-qual" formControlName="qualifications" [options]="qualificationOptions"
+            [multiple]="true" placeholder="Select qualifications"  [invalid]="form.controls.qualifications.invalid && (form.controls.qualifications.touched || submitted)" />
+          @if (form.controls.qualifications.invalid && (form.controls.qualifications.touched || submitted)) {
+            <span class="field-error">Pick at least one qualification.</span>
+          }
         </div>
         <div class="input-group full-width">
           <label for="ed-bio">Bio</label>

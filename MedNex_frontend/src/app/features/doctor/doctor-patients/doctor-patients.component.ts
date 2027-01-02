@@ -13,10 +13,12 @@ const STATUS_MAP: Record<string, { label: string; css: string }> = {
   NoShow:    { label: 'No Show',   css: 'status-noshow'    },
 };
 
+import { ProfilePhotoComponent } from '../../../shared/profile-photo/profile-photo.component';
+
 @Component({
   selector: 'app-doctor-patients',
   standalone: true,
-  imports: [NgClass, FormsModule],
+  imports: [ProfilePhotoComponent, NgClass, FormsModule],
   templateUrl: './doctor-patients.component.html',
   styleUrl: './doctor-patients.component.css',
 })

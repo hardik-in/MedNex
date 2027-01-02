@@ -38,12 +38,15 @@
               @for (d of doctors; track d.publicId) {
                 <tr>
                   <td>
-                    <a
-                      [routerLink]="['/admin/doctors', d.publicId]"
-                      class="doctor-link"
-                    >
-                      {{ d.fullName }}
-                    </a>
+                    <div class="doctor-cell">
+                      <app-profile-photo [path]="'doctor/' + d.publicId" [size]="36" [initials]="initials(d.fullName)" />
+                      <a
+                        [routerLink]="['/admin/doctors', d.publicId]"
+                        class="doctor-link"
+                      >
+                        {{ d.fullName }}
+                      </a>
+                    </div>
                   </td>
                   <td class="text-muted">{{ d.email }}</td>
                   <td class="text-muted">{{ d.phoneNumber || "—" }}</td>

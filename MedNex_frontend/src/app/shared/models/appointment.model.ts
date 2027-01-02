@@ -19,11 +19,11 @@ export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatus, string> = {
 
 // CSS class suffix for colour-coding status badges
 export const APPOINTMENT_STATUS_CLASS: Record<AppointmentStatus, string> = {
-  [AppointmentStatus.Pending]:   'pending',
-  [AppointmentStatus.Confirmed]: 'confirmed',
-  [AppointmentStatus.Completed]: 'completed',
-  [AppointmentStatus.Cancelled]: 'cancelled',
-  [AppointmentStatus.NoShow]:    'noshow',
+  [AppointmentStatus.Pending]:   'status-pending',
+  [AppointmentStatus.Confirmed]: 'status-confirmed',
+  [AppointmentStatus.Completed]: 'status-completed',
+  [AppointmentStatus.Cancelled]: 'status-cancelled',
+  [AppointmentStatus.NoShow]:    'status-noshow',
 };
 
 // ── Response ──────────────────────────────────────────────────────────────

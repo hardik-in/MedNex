@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PagedResult } from '../../shared/models/common.model';
 import { Doctor, UpdateDoctorPayload } from '../../shared/models/doctor.model';
@@ -140,6 +140,16 @@ export class AdminService {
 
   getAdmins(): Observable<unknown[]> {
     return this.http.get<unknown[]>(`${this.base}/api/admins`);
+  }
+
+  /** publicId of the signed-in admin, matched by email (there is no /admins/me). */
+  getMyAdminPublicId(email: string): Observable<string> {
+    return this.getAdmins().pipe(
+      map((list) => {
+        const admins = list as { publicId: string; email: string }[];
+        return admins.find((a) => a.email.toLowerCase() === email.toLowerCase())?.publicId ?? '';
+      }),
+    );
   }
 
   getDashboardStats(): Observable<unknown> {

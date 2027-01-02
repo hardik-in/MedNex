@@ -27,7 +27,7 @@ namespace MedNex_Backend.API.Controllers
 
         // GET api/prescriptions/{publicId}
         [HttpGet("{publicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetById(Guid publicId)
         {
             try
@@ -72,7 +72,7 @@ namespace MedNex_Backend.API.Controllers
 
         // GET api/prescriptions/patient/{patientPublicId}
         [HttpGet("patient/{patientPublicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetByPatient(Guid patientPublicId)
         {
             try
@@ -94,7 +94,7 @@ namespace MedNex_Backend.API.Controllers
 
         // GET api/prescriptions/appointment/{appointmentPublicId}
         [HttpGet("appointment/{appointmentPublicId}")]
-        [Authorize(Roles = "Admin,Doctor")]
+        [Authorize(Roles = "Admin")]
         public async Task<IActionResult> GetByAppointment(Guid appointmentPublicId)
         {
             try
@@ -109,58 +109,6 @@ namespace MedNex_Backend.API.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error retrieving prescriptions for appointment {PublicId}", appointmentPublicId);
-                return StatusCode(500, new { message = "An unexpected error occurred." });
-            }
-        }
-
-        // POST api/prescriptions
-        [HttpPost]
-        [Authorize(Roles = "Admin,Doctor")]
-        public async Task<IActionResult> Create([FromBody] CreatePrescriptionDto dto)
-        {
-            try
-            {
-                var prescription = await _prescriptionService.CreatePrescriptionAsync(dto);
-                return CreatedAtAction(nameof(GetById),
-                    new { publicId = prescription.PublicId }, prescription);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating prescription");
-                return StatusCode(500, new { message = "An unexpected error occurred." });
-            }
-        }
-
-        // PATCH api/prescriptions/{publicId}/deactivate
-        [HttpPatch("{publicId}/deactivate")]
-        [Authorize(Roles = "Admin,Doctor")]
-        public async Task<IActionResult> Deactivate(Guid publicId)
-        {
-            try
-            {
-                var prescription = await _prescriptionService.GetPrescriptionByPublicIdAsync(publicId);
-                var updated = await _prescriptionService.DeactivatePrescriptionAsync(prescription.InternalId);
-                return Ok(updated);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound(new { message = ex.Message });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error deactivating prescription {PublicId}", publicId);
                 return StatusCode(500, new { message = "An unexpected error occurred." });
             }
         }

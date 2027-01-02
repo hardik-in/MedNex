@@ -146,6 +146,23 @@ namespace MedNex_Backend.API.Controllers
             try
             {
                 var slot = await _timeSlotService.GetSlotByPublicIdAsync(publicId);
+
+                // Doctors may delete their own slots; admins only those of their assigned doctors.
+                var userId = int.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+                if (User.IsInRole("Doctor"))
+                {
+                    var me = await _doctorService.GetDoctorByUserIdAsync(userId);
+                    if (slot.DoctorId != me.InternalId)
+                        return Forbid();
+                }
+                else
+                {
+                    var doctor = await _doctorService.GetDoctorByIdAsync(slot.DoctorId);
+                    var admin = await _adminService.GetAdminByUserIdAsync(userId);
+                    if (doctor.AssignedAdminInternalId != admin.InternalId)
+                        return Forbid();
+                }
+
                 await _timeSlotService.DeleteSlotAsync(slot.InternalId);
                 return NoContent();
             }

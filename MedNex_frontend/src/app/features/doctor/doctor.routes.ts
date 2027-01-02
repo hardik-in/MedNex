@@ -47,6 +47,14 @@ export const DOCTOR_ROUTES: Routes = [
           ),
       },
       {
+        path: 'visits/:appointmentPublicId',
+        title: 'Visit Notes — MedNex',
+        loadComponent: () =>
+          import('./visit-notes/visit-notes.component').then(
+            (m) => m.VisitNotesComponent,
+          ),
+      },
+      {
         path: 'profile',
         title: 'My Profile — MedNex',
         loadComponent: () =>

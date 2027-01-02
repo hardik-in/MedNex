@@ -8,13 +8,8 @@
   </div>
 
   <div class="toolbar">
-    <input
-      class="date-input"
-      type="date"
-      [(ngModel)]="dateFilter"
-      (ngModelChange)="onDateChange()"
-      aria-label="Filter by date"
-    />
+    <app-date-picker class="date-filter" min="2024-01-01" max="2030-12-31" aria-label="Filter by date"
+      [(ngModel)]="dateFilter" (ngModelChange)="onDateChange()" />
 
     <select
       class="filter-select"

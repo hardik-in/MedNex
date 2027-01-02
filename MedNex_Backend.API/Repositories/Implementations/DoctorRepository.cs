@@ -11,6 +11,14 @@ namespace MedNex_Backend.API.Repositories.Implementations
         {
         }
 
+        // Includes soft-deleted doctors: the unique index covers them too.
+        public async Task<bool> LicenseNumberExistsAsync(string licenseNumber)
+        {
+            return await _dbSet
+                .IgnoreQueryFilters()
+                .AnyAsync(d => d.LicenseNumber == licenseNumber);
+        }
+
         public async Task<Doctor> GetByUserIdAsync(int userId)
         {
             return await _dbSet

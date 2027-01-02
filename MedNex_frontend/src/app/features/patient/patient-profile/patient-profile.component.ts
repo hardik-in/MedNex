@@ -7,10 +7,11 @@ import { Patient } from '../../../shared/models/patient.model';
 
 import { ProfilePageComponent, ProfileSection } from '../../../shared/profile-page/profile-page.component';
 
+import { PdfButtonComponent } from '../../../shared/pdf-button/pdf-button.component';
 @Component({
   selector: 'app-patient-profile',
   standalone: true,
-  imports: [ReactiveFormsModule, ProfilePageComponent],
+  imports: [ReactiveFormsModule, ProfilePageComponent, PdfButtonComponent],
   templateUrl: './patient-profile.component.html',
   styleUrl: '../../../shared/profile-page/profile-form.css',
 })

@@ -82,6 +82,10 @@ namespace MedNex_Backend.API.Services.Implementations
             if (emailExists)
                 throw new InvalidOperationException("Email already registered.");
 
+            if (!string.IsNullOrWhiteSpace(createDoctorDto.LicenseNumber) &&
+                await _doctorRepository.LicenseNumberExistsAsync(createDoctorDto.LicenseNumber))
+                throw new InvalidOperationException("A doctor with this license number already exists.");
+
             // Both repositories share the same ApplicationDbContext instance (scoped DI),
             // so beginning a transaction on either one covers both.
             using var transaction = await _userRepository.BeginTransactionAsync();

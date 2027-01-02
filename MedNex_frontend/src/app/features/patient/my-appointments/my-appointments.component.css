@@ -291,6 +291,19 @@
   color: var(--text-3);
 }
 
+.view-link {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 5px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
 /* ── Cancel Button ───────────────────────────────── */
 .cancel-btn {
   padding: 5px 12px;

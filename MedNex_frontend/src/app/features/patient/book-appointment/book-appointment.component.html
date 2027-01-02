@@ -16,9 +16,7 @@
     <div class="layout-grid">
       <!-- Doctor Card -->
       <div class="doctor-card">
-        <div class="doc-avatar" aria-hidden="true">
-          {{ d.firstName.charAt(0).toUpperCase() }}
-        </div>
+        <app-profile-photo [path]="'doctor/' + d.publicId" [size]="88" [initials]="d.firstName.charAt(0)" />
         <div class="doc-details">
           <div class="detail-row">
             <span class="detail-label">Experience</span>

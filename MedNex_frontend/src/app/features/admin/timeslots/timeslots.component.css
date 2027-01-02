@@ -572,3 +572,20 @@
   border-color: #252d40;
   border-top-color: #4f7ef8;
 }
+
+.btn-primary:disabled,
+.btn-primary-sm:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.notice {
+  margin-bottom: 16px;
+  padding: 11px 16px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text-2);
+}

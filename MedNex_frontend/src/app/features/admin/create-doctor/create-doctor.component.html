@@ -59,29 +59,25 @@
 
         <div class="input-group">
           <label for="d-phone">Phone Number <span class="required-star">*</span></label>
-          <div class="phone-row" [class.input-error]="f['phoneNumber'].invalid && (f['phoneNumber'].touched || submitted)">
-            <select formControlName="countryCode" class="country-code-select" aria-label="Country code">
-              @for (c of countryCodes; track c.code) {
-                <option [value]="c.code">{{ c.label }}</option>
-              }
-            </select>
-            <input id="d-phone" type="tel" formControlName="phoneNumber"
-              placeholder="9876543210" class="phone-input" aria-label="Phone number"/>
-          </div>
+          <app-phone-input inputId="d-phone" formControlName="phoneNumber" [invalid]="f['phoneNumber'].invalid && (f['phoneNumber'].touched || submitted)" />
           @if (f['phoneNumber'].invalid && (f['phoneNumber'].touched || submitted)) {
             <div class="field-error">
               @if (f['phoneNumber'].errors?.['required']) { <span>Phone number is required.</span> }
-              @if (f['phoneNumber'].errors?.['pattern']) { <span>Enter 6–14 digits, no spaces or dashes.</span> }
+              @if (f['phoneNumber'].errors?.['phone']; as message) { <span>{{ message }}</span> }
             </div>
           }
         </div>
 
         <div class="input-group">
           <label for="d-dob">Date of Birth</label>
-          <input id="d-dob" type="date" formControlName="dateOfBirth"
-            [class.input-error]="f['dateOfBirth'].invalid && (f['dateOfBirth'].touched || submitted)"/>
-          @if (f['dateOfBirth'].errors?.['minAge'] && (f['dateOfBirth'].touched || submitted)) {
-            <div class="field-error"><span>Doctor must be at least 25 years old.</span></div>
+          <app-date-picker inputId="d-dob" formControlName="dateOfBirth" min="1930-01-01" [max]="latestDob"
+            [invalid]="f['dateOfBirth'].invalid && (f['dateOfBirth'].touched || submitted)" />
+          @if (f['dateOfBirth'].invalid && (f['dateOfBirth'].touched || submitted)) {
+            <div class="field-error">
+              @if (f['dateOfBirth'].errors?.['dateFormat']) { <span>Enter the date as DD/MM/YYYY.</span> }
+              @else if (f['dateOfBirth'].errors?.['minAge']) { <span>Doctor must be at least 25 years old.</span> }
+              @else { <span>Year must be 1930 or later.</span> }
+            </div>
           }
         </div>
 
@@ -134,33 +130,33 @@
 
         <div class="input-group">
           <label for="d-spec">Specialization <span class="required-star">*</span></label>
-          <input id="d-spec" type="text" formControlName="specialization" placeholder="Cardiology"
-            [class.input-error]="f['specialization'].invalid && (f['specialization'].touched || submitted)"/>
+          <app-search-select inputId="d-spec" formControlName="specialization" [options]="specializations"
+            placeholder="Select specialization" [invalid]="f['specialization'].invalid && (f['specialization'].touched || submitted)" />
           @if (f['specialization'].invalid && (f['specialization'].touched || submitted)) {
-            <div class="field-error">
-              @if (f['specialization'].errors?.['required']) { <span>Specialization is required.</span> }
-            </div>
+            <div class="field-error"><span>Specialization is required.</span></div>
           }
         </div>
 
         <div class="input-group">
           <label for="d-qual">Qualifications <span class="required-star">*</span></label>
-          <input id="d-qual" type="text" formControlName="qualifications" placeholder="MBBS, MD"
-            [class.input-error]="f['qualifications'].invalid && (f['qualifications'].touched || submitted)"/>
+          <app-search-select inputId="d-qual" formControlName="qualifications" [options]="qualificationOptions"
+            [multiple]="true" placeholder="Select qualifications" [invalid]="f['qualifications'].invalid && (f['qualifications'].touched || submitted)" />
           @if (f['qualifications'].invalid && (f['qualifications'].touched || submitted)) {
-            <div class="field-error">
-              @if (f['qualifications'].errors?.['required']) { <span>Qualifications are required.</span> }
-            </div>
+            <div class="field-error"><span>Qualifications are required.</span></div>
           }
         </div>
 
         <!-- careerStartDate replaces yearsOfExperience — matches backend field name -->
         <div class="input-group">
           <label for="d-career">Career Start Date <span class="required-star">*</span></label>
-          <input id="d-career" type="date" formControlName="careerStartDate"
-            [class.input-error]="f['careerStartDate'].invalid && (f['careerStartDate'].touched || submitted)"/>
+          <app-date-picker inputId="d-career" formControlName="careerStartDate" min="1950-01-01" [max]="today"
+            [invalid]="f['careerStartDate'].invalid && (f['careerStartDate'].touched || submitted)" />
           @if (f['careerStartDate'].invalid && (f['careerStartDate'].touched || submitted)) {
-            <div class="field-error"><span>Career start date is required.</span></div>
+            <div class="field-error">
+              @if (f['careerStartDate'].errors?.['dateFormat']) { <span>Enter the date as DD/MM/YYYY.</span> }
+              @else if (f['careerStartDate'].errors?.['dateRange']) { <span>Pick a date between 1950 and today.</span> }
+              @else { <span>Career start date is required.</span> }
+            </div>
           }
         </div>
 
